@@ -81,3 +81,54 @@ describe('override note', () => {
     expect(overrideNote([])).toBe('');
   });
 });
+
+describe('dd/mm/yyyy', () => {
+  it('shows and reads dd/mm/yyyy', async () => {
+    const { toDmy, fromDmy, maskDmy } = await import('../trip');
+    expect(toDmy('2026-12-05')).toBe('05/12/2026');
+    expect(toDmy('')).toBe('');
+    expect(fromDmy('05/12/2026')).toBe('2026-12-05');
+    expect(fromDmy('5/12/2026')).toBe('2026-12-05');
+    expect(fromDmy('05-12-2026')).toBe('2026-12-05');
+    expect(fromDmy('31/02/2027')).toBe(''); // not a date
+    expect(fromDmy('12/2026')).toBe('');
+    expect(maskDmy('0512')).toBe('05/12');
+    expect(maskDmy('05122026')).toBe('05/12/2026');
+    expect(maskDmy('5/12/2026')).toBe('5/12/2026');
+  });
+});
+
+describe('departure read from the request', () => {
+  const today = '2026-12-02'; // a Wednesday
+  it('reads the usual ways of saying it', async () => {
+    const { departFromText: d } = await import('../trip');
+    expect(d('Delhi to Mumbai 12 Dec', today)).toBe('2026-12-12');
+    expect(d('DEL to BOM 12th December 2026', today)).toBe('2026-12-12');
+    expect(d('DEL to BOM Dec 12', today)).toBe('2026-12-12');
+    expect(d('DEL to BOM 12/12/2026', today)).toBe('2026-12-12');
+    expect(d('DEL to BOM 5/1', today)).toBe('2027-01-05'); // dd/mm, next one ahead
+    expect(d('DEL to BOM 1 Dec', today)).toBe('2027-12-01'); // already past this year
+    expect(d('Delhi to Mumbai tomorrow morning', today)).toBe('2026-12-03');
+    expect(d('Delhi to Mumbai day after tomorrow', today)).toBe('2026-12-04');
+    expect(d('Delhi to Bengaluru Friday, back Sunday', today)).toBe('2026-12-04');
+    expect(d('Delhi to Mumbai Wednesday', today)).toBe('2026-12-09'); // today is Wednesday: next week's
+  });
+  it('ignores the return and requests without a date', async () => {
+    const { departFromText: d } = await import('../trip');
+    expect(d('DEL to BOM, back 15 Dec', today)).toBe('');
+    expect(d('Cheapest Delhi to Dubai next week', today)).toBe('');
+  });
+  it('follows the text until typed, and the search result corrects it', async () => {
+    const { withTextDepart, fromSearch } = await import('../trip');
+    let t = withTextDepart(EMPTY_TRIP, 'DEL to BOM 12 Dec', today);
+    expect(t).toMatchObject({ depart: '2026-12-12', departAuto: true });
+    t = withTextDepart(t, 'DEL to BOM 14 Dec', today);
+    expect(t.depart).toBe('2026-12-14');
+    t = fromSearch(t, { trip_type: 'one_way', depart_date: '2026-12-15', return_date: null, return_time_pref: 'any' });
+    expect(t.depart).toBe('2026-12-15');
+    const typed = { ...t, depart: '2026-12-20', departAuto: false };
+    expect(withTextDepart(typed, 'DEL to BOM 1 Jan', today).depart).toBe('2026-12-20');
+    expect(toPayload({ ...rt(), depart: '2026-12-12', departAuto: true }).trip).toEqual({ trip_type: 'round_trip' });
+    expect(toPayload({ ...rt(), depart: '2026-12-12' }).trip).toEqual({ trip_type: 'round_trip', depart_date: '2026-12-12' });
+  });
+});

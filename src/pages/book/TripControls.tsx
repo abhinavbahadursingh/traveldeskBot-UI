@@ -4,6 +4,7 @@ import {
   departOf, hotelPossible, RETURN_CHIPS, returnOf, summary, TIME_PREFS, todayIso, tripError,
 } from '../../lib/trip';
 import type { TimePref, TripState, TripType } from '../../lib/trip';
+import { DmyDateField } from './DmyDateField';
 
 interface Props {
   trip: TripState;
@@ -73,31 +74,35 @@ export function TripControls({ trip, onTrip, parsedDepart, disabled }: Props) {
 
       {round && (
         <div className="bk-trip-rt" role="group" aria-label="Round trip options">
-          <label className="bk-field">
-            <span>Depart</span>
-            <input
-              type="date"
-              value={trip.depart}
+          <div className="bk-field">
+            <label htmlFor="bk-trip-depart">Depart</label>
+            <DmyDateField
+              id="bk-trip-depart"
+              label="Choose departure date"
+              value={depart}
               min={today}
-              aria-describedby="bk-trip-depart-hint"
-              onChange={(e) => set({ depart: e.target.value })}
+              describedBy="bk-trip-depart-hint"
+              onChange={(v) => set({ depart: v, departAuto: false })}
               disabled={disabled}
             />
-            <small id="bk-trip-depart-hint" className="bk-hint">{trip.depart ? '' : parsedDepart ? 'From your request' : 'Or say it in the request'}</small>
-          </label>
-          <label className="bk-field">
-            <span>Return</span>
-            <input
-              type="date"
+            <small id="bk-trip-depart-hint" className="bk-hint">
+              {depart && (trip.departAuto || !trip.depart) ? 'From your request' : !depart ? 'Or say it in the request' : '\u00a0'}
+            </small>
+          </div>
+          <div className="bk-field">
+            <label htmlFor="bk-trip-return">Return</label>
+            <DmyDateField
+              id="bk-trip-return"
+              label="Choose return date"
               value={ret}
               min={depart || today}
-              aria-invalid={!!error || undefined}
-              aria-describedby={error ? 'bk-trip-err' : undefined}
-              onChange={(e) => set({ ret: e.target.value, retDays: null })}
+              invalid={!!error}
+              describedBy={error ? 'bk-trip-err' : undefined}
+              onChange={(v) => set({ ret: v, retDays: null })}
               disabled={disabled}
             />
             <small className="bk-hint" aria-hidden="true">{'\u00a0'}</small>
-          </label>
+          </div>
           <div className="bk-field">
           <span id="bk-trip-after">Or return after</span>
           <div className="bk-trip-chips" role="group" aria-labelledby="bk-trip-after">

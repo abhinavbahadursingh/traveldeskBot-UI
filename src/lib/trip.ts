@@ -23,13 +23,14 @@ export interface TripState {
   chosen: boolean; // false until the traveller touches the options: until then the text decides
   type: TripType;
   depart: string; // '' = as the request text says
+  departAuto: boolean; // depart was read from the request text, not typed: the text still decides
   ret: string; // '' = not set
   retDays: number | null; // a chip pressed while the departure date is unknown
   timePref: TimePref;
   hotel: boolean;
 }
 
-export const EMPTY_TRIP: TripState = { chosen: false, type: 'one_way', depart: '', ret: '', retDays: null, timePref: 'any', hotel: false };
+export const EMPTY_TRIP: TripState = { chosen: false, type: 'one_way', depart: '', departAuto: false, ret: '', retDays: null, timePref: 'any', hotel: false };
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -123,9 +124,9 @@ export interface TripPayload {
  *  so toggling back keeps them). Unset fields are left to the text. */
 export function toPayload(t: TripState): { trip?: TripPayload; hotel: boolean } {
   if (!t.chosen) return { hotel: false };
-  if (t.type !== 'round_trip') return { trip: { trip_type: 'one_way', ...(t.depart ? { depart_date: t.depart } : {}) }, hotel: false };
+  if (t.type !== 'round_trip') return { trip: { trip_type: 'one_way', ...(t.depart && !t.departAuto ? { depart_date: t.depart } : {}) }, hotel: false };
   const trip: TripPayload = { trip_type: 'round_trip' };
-  if (t.depart) trip.depart_date = t.depart;
+  if (t.depart && !t.departAuto) trip.depart_date = t.depart; // read from the text: the text says it already
   if (t.ret) trip.return_date = t.ret;
   else if (t.retDays != null) trip.return_in_days = t.retDays;
   if (t.timePref !== 'any') trip.return_time_pref = t.timePref;
@@ -137,10 +138,23 @@ const FIELD_NAMES: Record<string, string> = {
   return_time_pref: 'return time', flex_days: 'flexible days',
 };
 
-/** Show what the last search read from the text, without counting as a choice. */
-export function fromSearch(t: TripState, s: { trip_type: string; return_date: string | null; return_time_pref: string } | null | undefined): TripState {
-  if (t.chosen || !s || (s.trip_type !== 'round_trip' && s.trip_type !== 'one_way')) return t;
-  return { ...t, type: s.trip_type, ret: s.return_date || '', retDays: null, timePref: (s.return_time_pref || 'any') as TimePref };
+/** Show what the last search read from the text. Until the traveller uses the options
+ *  this is display only; a departure they never typed keeps following the text. */
+export function fromSearch(
+  t: TripState,
+  s: { trip_type: string; depart_date?: string; return_date: string | null; return_time_pref: string } | null | undefined,
+): TripState {
+  if (!s) return t;
+  const depart = (!t.depart || t.departAuto) && s.depart_date ? { depart: s.depart_date, departAuto: true } : {};
+  if (t.chosen || (s.trip_type !== 'round_trip' && s.trip_type !== 'one_way')) return { ...t, ...depart };
+  return { ...t, ...depart, type: s.trip_type, ret: s.return_date || '', retDays: null, timePref: (s.return_time_pref || 'any') as TimePref };
+}
+
+/** The request text changed: a departure the traveller didn't type follows it. */
+export function withTextDepart(t: TripState, text: string, today = todayIso()): TripState {
+  if (t.depart && !t.departAuto) return t;
+  const depart = departFromText(text, today);
+  return depart === t.depart ? t : { ...t, depart, departAuto: !!depart };
 }
 
 /** "Your return date and return time were used instead of what the text says." */
@@ -149,4 +163,74 @@ export function overrideNote(fields: string[] | undefined): string {
   if (!names.length) return '';
   const list = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
   return `Your ${list} from the options ${names.length === 1 ? 'was' : 'were'} used instead of what the text says.`;
+}
+
+// --- dd/mm/yyyy -------------------------------------------------------------------
+
+/** "2026-12-15" → "15/12/2026"; '' stays ''. */
+export function toDmy(isoDate: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate || '');
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+}
+
+/** "15/12/2026" (also 15-12-2026, 15.12.2026, 1/2/2027) → "2026-12-15"; '' unless it is a real date. */
+export function fromDmy(text: string): string {
+  const m = /^\s*(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\s*$/.exec(text || '');
+  if (!m) return '';
+  const out = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return parse(out) ? out : '';
+}
+
+/** While typing digits: "1512" → "15/12", "15122026" → "15/12/2026". Typed slashes are kept. */
+export function maskDmy(typed: string): string {
+  if (/[/.-]/.test(typed)) return typed.replace(/[^\d/.-]/g, '').slice(0, 10);
+  const d = typed.replace(/\D/g, '').slice(0, 8);
+  return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/');
+}
+
+// --- the departure, read from the request as it is typed ----------------------------
+// A quick reading for the form only; the search's own reading (Claude, on the server)
+// replaces it when the search comes back.
+
+const MONTHS: Record<string, number> = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,
+};
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const MON_RE = '(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*';
+
+/** The next yyyy-mm-dd on or after `today` with this day and month (this year or next). */
+function nextOn(day: number, month: number, today: string, year?: number): string {
+  const y0 = year ?? Number(today.slice(0, 4));
+  for (const y of year ? [y0] : [y0, y0 + 1]) {
+    const out = `${y}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    if (parse(out) && (year || out >= today)) return out;
+  }
+  return '';
+}
+
+/** The departure a request names, or '': "12 Dec", "Dec 12", "12/12/2026", "12/12",
+ *  "today", "tomorrow", "day after tomorrow", "Friday" / "next Friday". Words after
+ *  "back" / "return" are the return, not the departure. */
+export function departFromText(text: string, today = todayIso()): string {
+  const t = (text || '').toLowerCase().split(/\b(?:back|return(?:ing)?|coming back)\b/)[0];
+  let m: RegExpExecArray | null;
+  if ((m = /\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{4}))?\b/.exec(t))) {
+    return nextOn(+m[1], +m[2], today, m[3] ? +m[3] : undefined);
+  }
+  if ((m = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MON_RE}(?:\\s+(\\d{4}))?\\b`).exec(t))) {
+    return nextOn(+m[1], MONTHS[m[2]], today, m[3] ? +m[3] : undefined);
+  }
+  if ((m = new RegExp(`\\b${MON_RE}\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b`).exec(t))) {
+    return nextOn(+m[2], MONTHS[m[1]], today, m[3] ? +m[3] : undefined);
+  }
+  if (/\bday after tomorrow\b/.test(t)) return addDays(today, 2);
+  if (/\btomorrow\b/.test(t)) return addDays(today, 1);
+  if (/\btoday\b|\btonight\b/.test(t)) return today;
+  if ((m = /\b(?:next\s+)?(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/.exec(t))) {
+    const want = WEEKDAYS.indexOf(m[1]);
+    const now = parse(today)!.getUTCDay();
+    const ahead = (want - now + 7) % 7 || 7; // "Friday" on a Friday = next week's
+    return addDays(today, ahead);
+  }
+  return '';
 }

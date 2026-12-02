@@ -7,7 +7,7 @@ import type { Booking } from '../services/bookings';
 import { isActive } from '../lib/status';
 import { SEARCH_POLL_MS } from '../lib/polling';
 import { loadDraft, saveDraft } from '../lib/bookDraft';
-import { EMPTY_TRIP, fromSearch, toPayload } from '../lib/trip';
+import { EMPTY_TRIP, fromSearch, toPayload, withTextDepart } from '../lib/trip';
 import type { TripState } from '../lib/trip';
 import { tripData } from '../lib/tripData';
 import type { ResultMode } from '../lib/results';
@@ -120,6 +120,9 @@ export default function Book() {
     if (!user || loadedFor !== user) return; // not yet restored: would save the previous traveller's state
     saveDraft(user, { ask, search: search?.id ? search : null, pick, showAll: false, sentId: sent?.id ?? pendingSent.current, trip });
   }, [user, loadedFor, ask, search, pick, sent, trip]);
+
+  // A departure the traveller didn't type follows the request as it is typed.
+  useEffect(() => { setTrip((t) => withTextDepart(t, ask)); }, [ask]);
 
   // Until the traveller uses the trip options, they show what the last search read from the text.
   useEffect(() => { if (search?.trip) setTrip((t) => fromSearch(t, search.trip)); }, [search?.trip]);
