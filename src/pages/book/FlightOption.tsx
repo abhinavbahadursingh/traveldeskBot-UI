@@ -22,7 +22,9 @@ export function FlightOption({ o, tag, on, focusable, onPick, disabled }: Props)
   const { facts, missing } = factsFor(o);
   const unk = missingLine(missing);
   const code = airlineCode(o);
-  const label = o.airline_name + ', ' + o.dep + ' to ' + o.arr + ', ' + stopsLabel(o) + ', ' + fmt(o.price) + (tag ? ', ' + tag : '');
+  const back = o.return_leg;
+  const label = o.airline_name + ', ' + o.dep + ' to ' + o.arr + ', ' + stopsLabel(o)
+    + (back ? ', return ' + back.dep + ' to ' + back.arr : '') + ', ' + fmt(o.price) + (back ? ' round trip' : '') + (tag ? ', ' + tag : '');
   const [routeOpen, setRouteOpen] = useState(false);
   return (
     <div className="bk-fl-wrap">
@@ -46,6 +48,13 @@ export function FlightOption({ o, tag, on, focusable, onPick, disabled }: Props)
         <b>{o.arr}{o.arr_day_offset > 0 && <sup>+{o.arr_day_offset}</sup>}</b>
       </div>
       <div className="bk-codes"><span>{o.origin}</span><span>{o.destination}</span></div>
+      {back && (
+        <div className="bk-back">
+          <small>Return</small>
+          <b>{back.dep}</b> {back.origin} → <b>{back.arr}{back.arr_day_offset > 0 && <sup>+{back.arr_day_offset}</sup>}</b> {back.destination}
+          <span className="bk-back-stops">{back.stops === 0 ? 'Nonstop' : back.stops + ' stop' + (back.stops > 1 ? 's' : '')}</span>
+        </div>
+      )}
       <div className="bk-facts">
         {facts.map((f) => <span key={f.text} className={'bk-tag' + (f.tone === 'good' ? ' g' : f.tone === 'bad' ? ' r' : '')}>{f.text}</span>)}
       </div>

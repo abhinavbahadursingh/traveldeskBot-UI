@@ -2,6 +2,7 @@
 // reached through the Vite proxy at /api/book/*. See vite.config.ts.
 
 import type { RouteSegment } from '../lib/route';
+import type { TripPayload } from '../lib/trip';
 
 export interface Traveller {
   id: string;
@@ -61,6 +62,28 @@ export interface FlightCard {
   cabin: string | null;
   price: number;
   currency: string;
+  // Round trip: the return flight (price covers both). Newer bot versions only.
+  return_leg?: ReturnLeg | null;
+}
+
+export interface ReturnLeg {
+  origin: string;
+  destination: string;
+  depart_at: string | null;
+  dep: string;
+  arr: string;
+  arr_day_offset: number;
+  stops: number;
+  duration: string;
+  segments: RouteSegment[];
+}
+
+export interface SearchTrip {
+  trip_type: 'one_way' | 'round_trip' | 'multi_city';
+  depart_date: string;
+  return_date: string | null;
+  return_time_pref: 'any' | 'morning' | 'afternoon' | 'evening';
+  flex_days: number;
 }
 
 export type SearchStatus = 'running' | 'ok' | 'need_info' | 'no_match' | 'failed';
@@ -78,6 +101,12 @@ export interface FlightSearch {
   found?: number;
   // Set when the request asked for more tickets than this traveller may book (non-admins: 1).
   ticket_warning?: string | null;
+  // Round trips (newer bot versions only).
+  trip?: SearchTrip | null;
+  trip_summary?: string | null; // "Back Tue 15 Dec · 3 nights"
+  overridden?: string[]; // trip fields from the options that replaced what the text said
+  need_return?: boolean; // round trip asked for, return day unknown
+  hotel?: { check_in: string; check_out: string; nights: number } | null; // recorded only
   picks?: FlightCard[];
   all?: FlightCard[];
 }
@@ -179,8 +208,10 @@ export async function signOut(): Promise<void> {
 
 export const getTravellers = () => call<Traveller[]>('GET', '/api/book/travellers');
 
-export const startSearch = (user: string, text: string) =>
-  call<FlightSearch>('POST', '/api/book/searches', { user, text });
+/** `trip`: the page's One-way / Round trip options; fields set there win over the text.
+ *  `hotel`: record hotel nights for the round trip (not booked). */
+export const startSearch = (user: string, text: string, trip?: TripPayload, hotel = false) =>
+  call<FlightSearch>('POST', '/api/book/searches', { user, text, ...(trip ? { trip } : {}), ...(hotel ? { hotel } : {}) });
 
 export const getSearch = (id: string) => call<FlightSearch>('GET', '/api/book/searches/' + encodeURIComponent(id));
 

@@ -7,6 +7,8 @@ import type { Booking } from '../services/bookings';
 import { isActive } from '../lib/status';
 import { SEARCH_POLL_MS } from '../lib/polling';
 import { loadDraft, saveDraft } from '../lib/bookDraft';
+import { EMPTY_TRIP, fromSearch, toPayload } from '../lib/trip';
+import type { TripState } from '../lib/trip';
 import { tripData } from '../lib/tripData';
 import type { ResultMode } from '../lib/results';
 import { BookNav } from './book/BookNav';
@@ -39,6 +41,7 @@ export default function Book() {
   const [travellers, setTravellers] = useState<Traveller[]>([]);
   const [user, setUser] = useState('');
   const [ask, setAsk] = useState('');
+  const [trip, setTrip] = useState<TripState>(EMPTY_TRIP); // One-way / Round trip options
   const [list, setList] = useState<Booking[] | null>(null); // the bookings DB; null while loading
   const [mode, setMode] = useState<ResultMode>('best');
   const [search, setSearch] = useState<FlightSearch | null>(null);
@@ -97,6 +100,7 @@ export default function Book() {
     searchSeq.current++;
     pendingSent.current = d?.sentId ?? null;
     setAsk(d?.ask ?? '');
+    setTrip(d?.trip ?? EMPTY_TRIP);
     setSearch(d?.search ?? null); // a running search resumes polling by its id
     setPick(d?.pick ?? null);
     setLeft(freshLeft(d?.search ?? null));
@@ -114,8 +118,11 @@ export default function Book() {
   // Keep the browser copy current.
   useEffect(() => {
     if (!user || loadedFor !== user) return; // not yet restored: would save the previous traveller's state
-    saveDraft(user, { ask, search: search?.id ? search : null, pick, showAll: false, sentId: sent?.id ?? pendingSent.current });
-  }, [user, loadedFor, ask, search, pick, sent]);
+    saveDraft(user, { ask, search: search?.id ? search : null, pick, showAll: false, sentId: sent?.id ?? pendingSent.current, trip });
+  }, [user, loadedFor, ask, search, pick, sent, trip]);
+
+  // Until the traveller uses the trip options, they show what the last search read from the text.
+  useEffect(() => { if (search?.trip) setTrip((t) => fromSearch(t, search.trip)); }, [search?.trip]);
 
   // This traveller's bookings: stats, waiting items, recent routes, upcoming trips.
   useEffect(() => {
@@ -203,7 +210,8 @@ export default function Book() {
     reset();
     const seq = searchSeq.current;
     setSearch({ id: '', status: 'running', message: '', text, route: {}, started: Date.now() / 1000, finished: null, max_price: null, currency: 'INR' });
-    book.startSearch(user, text).then(
+    const { trip: tripFields, hotel } = toPayload(trip);
+    book.startSearch(user, text, tripFields, hotel).then(
       (s) => { if (seq === searchSeq.current) setSearch(s); },
       (e: Error) => { if (seq === searchSeq.current) { setSearch(null); setError(e.message); } },
     );
@@ -289,6 +297,8 @@ export default function Book() {
           ask={ask}
           onAsk={setAsk}
           onFind={find}
+          trip={trip}
+          onTrip={setTrip}
           busy={search?.status === 'running'}
           traveller={traveller}
           search={search}

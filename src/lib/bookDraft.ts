@@ -1,6 +1,7 @@
  // The /book page's work in progress, kept in localStorage per traveller so a reload
 // (or a new tab) shows the same search without asking the agent again.
 import type { FlightSearch } from '../services/book';
+import type { TripState } from './trip';
 
 export interface BookDraft {
   ask: string;
@@ -8,6 +9,7 @@ export interface BookDraft {
   pick: string | null;
   showAll: boolean;
   sentId: number | null; // a request already sent to Slack, still being followed
+  trip?: TripState; // One-way / Round trip options (drafts from before them have none)
   savedAt: number; // ms
 }
 
