@@ -72,12 +72,15 @@ button.bk-chip:hover{border-color:#cbd5e1;background:#fff}
 .bk-seg-opt:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 .bk-seg-opt:disabled{cursor:not-allowed;opacity:.6}
 .bk-soon{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-.bk-trip-rt{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin-top:10px}
+/* Every field is label / control / hint, top-aligned, so the controls share one line. */
+.bk-trip-rt{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-start;margin-top:10px}
 .bk-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
 .bk-field>span{text-transform:uppercase;letter-spacing:.06em;font-size:11px}
-.bk-field input,.bk-field select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;color:var(--ink);background:#fff;min-height:40px}
+.bk-field input,.bk-field select{box-sizing:border-box;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:14px;line-height:38px;color:var(--ink);background:#fff}
+.bk-field input[type=date]{min-width:150px}
+.bk-field .bk-hint{flex-basis:auto;min-height:16px;line-height:16px}
 .bk-field input[aria-invalid]{border-color:var(--rose)}
-.bk-trip-chips{display:flex;gap:6px}
+.bk-trip-chips{display:flex;gap:6px;align-items:center;height:40px}
 :where(.bk-page,.bk-modal) button.bk-chip.on{border-color:var(--ink);background:var(--ink);color:#fff}
 .bk-trip-sum{flex-basis:100%;font-size:13px;font-weight:600;min-height:18px}
 .bk-trip-err{color:var(--rose);font-weight:500}
@@ -93,7 +96,9 @@ button.bk-chip:hover{border-color:#cbd5e1;background:#fff}
   .bk-trip-rt{flex-direction:column;align-items:stretch}
   .bk-seg{display:flex}
   .bk-seg-opt{flex:1}
-  .bk-field input,.bk-field select{min-height:44px}
+  .bk-field input,.bk-field select{height:44px;line-height:42px}
+  .bk-trip-chips{height:44px}
+  .bk-field .bk-hint:empty,.bk-field .bk-hint[aria-hidden]{display:none}
 }
 
 /* Layout */

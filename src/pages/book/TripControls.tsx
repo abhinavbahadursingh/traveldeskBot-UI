@@ -96,8 +96,11 @@ export function TripControls({ trip, onTrip, parsedDepart, disabled }: Props) {
               onChange={(e) => set({ ret: e.target.value, retDays: null })}
               disabled={disabled}
             />
+            <small className="bk-hint" aria-hidden="true">{'\u00a0'}</small>
           </label>
-          <div className="bk-trip-chips" role="group" aria-label="Return after">
+          <div className="bk-field">
+          <span id="bk-trip-after">Or return after</span>
+          <div className="bk-trip-chips" role="group" aria-labelledby="bk-trip-after">
             {RETURN_CHIPS.map((c) => {
               const on = !trip.ret && trip.retDays === c.days;
               return (
@@ -115,11 +118,14 @@ export function TripControls({ trip, onTrip, parsedDepart, disabled }: Props) {
               );
             })}
           </div>
+          <small className="bk-hint" aria-hidden="true">{'\u00a0'}</small>
+          </div>
           <label className="bk-field">
             <span>Return time</span>
             <select value={trip.timePref} onChange={(e) => set({ timePref: e.target.value as TimePref })} disabled={disabled}>
               {TIME_PREFS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
             </select>
+            <small className="bk-hint" aria-hidden="true">{'\u00a0'}</small>
           </label>
           <p className="bk-trip-sum" aria-live="polite">
             {error ? <span id="bk-trip-err" className="bk-trip-err" role="alert">{error}</span> : line}
