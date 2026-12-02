@@ -26,6 +26,7 @@ export const S: Record<string, StatusMeta> = {
   need_info:           { label: 'Needs info',        ...C.blue,   group: 'active', step: 1 },
   need_documents:      { label: 'Needs documents',   ...C.violet, group: 'active', step: 1 },
   no_passport:         { label: 'Needs passport',    ...C.violet, group: 'active', step: 1 },
+  web_docs_ready:      { label: 'Retrying',          ...C.sky,    group: 'active', step: 2 },
   picked:              { label: 'Flight picked',     ...C.blue,   group: 'active', step: 1 },
   needs_attention:     { label: 'Needs attention',   ...C.orange, group: 'active', step: null },
   awaiting_confirm:    { label: 'Awaiting approval', ...C.amber,  group: 'active', step: 2 },

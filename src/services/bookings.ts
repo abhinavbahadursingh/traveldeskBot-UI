@@ -27,6 +27,7 @@ export interface BookingRow {
   pay_approvers: string | null;
   slack_thread_ts: string | null;
   confirmed_via?: string | null; // 'web' = confirmed on the website (newer bot versions)
+  requested_by?: string | null; // traveller's name from travellers.json (server/api.ts); null = not listed
 }
 
 export interface Booking {
@@ -39,6 +40,8 @@ export interface Booking {
   price: number | null;
   payment: string;
   stuck?: string;
+  /** Who asked: their name, else their Slack ID, else '—'. */
+  requester: string;
   raw: BookingRow;
 }
 
@@ -64,6 +67,7 @@ function toBooking(r: BookingRow): Booking {
     price: r.price,
     payment: r.payment_status || 'unpaid',
     stuck: r.status === 'searching' && age > DAY ? days + (days === 1 ? ' day' : ' days') : undefined,
+    requester: r.requested_by || r.slack_user || '—',
     raw: r,
   };
 }

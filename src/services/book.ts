@@ -1,12 +1,26 @@
 // Client for the bot's web booking service (traveldesk-bot: python -m traveldesk.web),
 // reached through the Vite proxy at /api/book/*. See vite.config.ts.
 
+import type { RouteSegment } from '../lib/route';
+
 export interface Traveller {
   id: string;
   name: string;
   ready: boolean;
   problems: string;
   passport_on_file?: boolean; // yes/no only; older bot versions leave it out
+  admin?: boolean; // travel admin: may add other travellers to a booking
+  username?: string; // their Slack name: what the sign-in box is filled with
+}
+
+/** One traveller's outcome of a group booking. booked = booking now (web only);
+ *  invited = details missing, sent the booking to confirm; skipped = see message. */
+export interface GroupEntry {
+  traveller: string;
+  name: string;
+  booking_id: number | null;
+  state: 'booking' | 'invited' | 'skipped';
+  message: string;
 }
 
 export interface Route {
@@ -28,6 +42,8 @@ export interface FlightCard {
   stops?: number;
   stop_airports?: string[];
   duration_seconds?: number | null;
+  // Each outbound leg (airports, local times, flight number when given). Newer bot versions only.
+  segments?: RouteSegment[];
   origin: string;
   destination: string;
   depart_at: string | null;
@@ -60,6 +76,8 @@ export interface FlightSearch {
   max_price: number | null;
   currency: string;
   found?: number;
+  // Set when the request asked for more tickets than this traveller may book (non-admins: 1).
+  ticket_warning?: string | null;
   picks?: FlightCard[];
   all?: FlightCard[];
 }
@@ -82,19 +100,48 @@ export interface PassengerFormSpec {
   fields: PassengerField[];
 }
 
-/** An API refusal; `needs` = passenger form to show, `field_errors` = per-field problems. */
+/** An API refusal; `needs` = passenger form to show, `field_errors` = per-field problems,
+ *  `signIn` = the page must sign in (again) as the traveller it acts for. */
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number, readonly needs?: PassengerFormSpec, readonly fieldErrors?: Record<string, string>) {
+  constructor(message: string, readonly status: number, readonly needs?: PassengerFormSpec, readonly fieldErrors?: Record<string, string>, readonly signIn = false) {
     super(message);
   }
 }
+
+// Who the page acts as: one signed-in traveller per tab (web/user_auth.py).
+// Switching traveller means signing in as them; the old session is dropped.
+const SESSION_KEY = 'traveldesk.book.session';
+export interface UserSession { session: string; user: string; username: string }
+export function getUserSession(): UserSession | null {
+  try {
+    const s = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+    return s && typeof s.session === 'string' && typeof s.user === 'string' ? s : null;
+  } catch {
+    return null;
+  }
+}
+function saveUserSession(s: UserSession | null) {
+  try {
+    if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+    else sessionStorage.removeItem(SESSION_KEY);
+  } catch { /* private mode: signed in for this page load only */ }
+  current = s;
+}
+let current: UserSession | null = getUserSession();
+
+/** Called when the service says the session is missing or expired. */
+let onSignInNeeded: (() => void) | null = null;
+export const setSignInHandler = (fn: (() => void) | null) => { onSignInNeeded = fn; };
 
 async function call<T>(method: 'GET' | 'POST', url: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: {
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(current ? { 'X-User-Session': current.session } : {}),
+      },
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
@@ -102,14 +149,32 @@ async function call<T>(method: 'GET' | 'POST', url: string, body?: unknown): Pro
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (data.sign_in && res.status === 401) {
+      saveUserSession(null);
+      onSignInNeeded?.();
+    }
     throw new ApiError(
       data.error || (res.status >= 500 ? 'The booking service isn’t running (python -m traveldesk.web).' : res.statusText),
       res.status,
       data.needs,
       data.field_errors,
+      !!data.sign_in,
     );
   }
   return data as T;
+}
+
+/** Sign in as a traveller: their Slack name (or travellers.json name) and password. */
+export async function signIn(username: string, password: string, user: string): Promise<UserSession> {
+  const out = await call<UserSession>('POST', '/api/book/login', { username, password, user });
+  saveUserSession({ session: out.session, user: out.user, username: out.username });
+  return current!;
+}
+
+export async function signOut(): Promise<void> {
+  if (!current) return;
+  await call('POST', '/api/book/logout', {}).catch(() => undefined);
+  saveUserSession(null);
 }
 
 export const getTravellers = () => call<Traveller[]>('GET', '/api/book/travellers');
@@ -128,6 +193,15 @@ export const bookHere = (user: string, search: string, offer: string, details?: 
 /** Confirm on the page a request already sent to Slack. */
 export const confirmOnWeb = (user: string, bookingId: number, details?: Details) =>
   call<{ booking_id: number; status: string }>('POST', '/api/book/requests/' + bookingId + '/confirm', { user, details });
+
+/** Travel admins: book the chosen flight for several travellers (one booking each). */
+export const bookGroup = (user: string, search: string, offer: string, travellers: string[]) =>
+  call<{ bookings: GroupEntry[] }>('POST', '/api/book/group-bookings', { user, search, offer, travellers });
+
+/** LetsFG asked for more passenger details (need_documents). Without details the API
+ *  answers 409 with `needs` (the form); with them it saves them and the bot retries the booking. */
+export const submitDocuments = (user: string, bookingId: number, details?: Details) =>
+  call<{ booking_id: number; status: string }>('POST', '/api/book/bookings/' + bookingId + '/documents', { user, details });
 
 /** Posts the standard confirmation card to the traveller in Slack; returns the new booking id. */
 export const sendToSlack = (user: string, search: string, offer: string) =>

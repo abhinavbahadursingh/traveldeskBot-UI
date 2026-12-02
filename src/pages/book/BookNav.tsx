@@ -5,7 +5,7 @@ import { Icon } from '../../components/ui/Icon';
 import { initials } from './people';
 
 interface Props {
-  active: 'book' | 'bookings' | 'gst';
+  active: 'book' | 'bookings' | 'gst' | 'admin';
   travellers?: Traveller[];
   user?: string;
   onUser?: (id: string) => void;
@@ -16,7 +16,7 @@ interface Props {
 /** Where the active-tab pill was last drawn, so the next page's nav can slide it across. */
 let lastPill: { left: number; width: number } | null = null;
 
-/** Sticky glass nav shared by Book a trip and All bookings. Travellers / Policy / notifications are left out: those pages and feeds don't exist yet. */
+/** Sticky glass nav shared by Book a trip and All bookings. Policy / notifications are left out: those pages and feeds don't exist yet. */
 export function BookNav({ active, travellers = [], user = '', onUser, waiting = null, right }: Props) {
   const me = travellers.find((t) => t.id === user);
   const tabsRef = useRef<HTMLDivElement>(null);
@@ -61,6 +61,9 @@ export function BookNav({ active, travellers = [], user = '', onUser, waiting = 
         {active === 'gst'
           ? <a className="on" href="#top" aria-current="page">GST</a>
           : <Link to="/gst">GST</Link>}
+        {active === 'admin'
+          ? <a className="on" href="#top" aria-current="page">Travellers</a>
+          : <Link to="/admin">Travellers</Link>}
       </div>
       <div className="bk-nav-right">
         {right ?? (

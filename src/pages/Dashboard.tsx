@@ -9,9 +9,11 @@ import { BookingsList } from './dashboard/BookingsList';
 import { BookingDrawer } from './dashboard/BookingDrawer';
 import { CancelModal } from './dashboard/CancelModal';
 import { Toast } from './dashboard/Toast';
+import { isGeneratingPayLink } from '../components/ui/GeneratingPayLink';
 import '../styles/book.css';
 
 const POLL_MS = 30000;
+const FAST_POLL_MS = 4000; // while a payment link is being generated, so it shows up quickly
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
@@ -56,6 +58,13 @@ export default function Dashboard() {
     const iv = window.setInterval(load, POLL_MS);
     return () => clearInterval(iv);
   }, [load]);
+
+  const generating = all.some(isGeneratingPayLink);
+  useEffect(() => {
+    if (!generating) return;
+    const iv = window.setInterval(load, FAST_POLL_MS);
+    return () => clearInterval(iv);
+  }, [generating, load]);
 
   // KPI count-up: 1100ms easeOutCubic, starting 250ms after mount.
   useEffect(() => {
@@ -124,7 +133,7 @@ export default function Dashboard() {
 
   const ql = (q || '').trim().toLowerCase();
   const rows = all.filter((b) => inTab(tab, b.status)).filter((b) =>
-    !ql || String(b.id).indexOf(ql.replace('#', '')) > -1 || b.request.toLowerCase().indexOf(ql) > -1 || statusMeta(b.status).label.toLowerCase().indexOf(ql) > -1 || b.status.indexOf(ql) > -1,
+    !ql || String(b.id).indexOf(ql.replace('#', '')) > -1 || b.request.toLowerCase().indexOf(ql) > -1 || b.requester.toLowerCase().indexOf(ql) > -1 || statusMeta(b.status).label.toLowerCase().indexOf(ql) > -1 || b.status.indexOf(ql) > -1,
   );
 
   const awaiting = all.filter((b) => b.status === 'awaiting_payment');

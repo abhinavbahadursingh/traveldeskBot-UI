@@ -1,7 +1,11 @@
+import { lazy, Suspense, useState } from 'react';
 import type { FlightCard } from '../../services/book';
 import { fmt } from '../../lib/format';
 import { stopsOf } from '../../lib/results';
 import { airlineCode, airlineColour, badgeClass, factsFor, missingLine, selClass, stopsLabel } from './flightFacts';
+
+// Leaflet and the map load only when someone opens a route.
+const RouteDialog = lazy(() => import('./RouteDialog').then((m) => ({ default: m.RouteDialog })));
 
 interface Props {
   o: FlightCard;
@@ -12,13 +16,16 @@ interface Props {
   disabled?: boolean;
 }
 
-/** One flight in the picks grid: a radio in the "Flight options" group. */
+/** One flight in the picks grid: a radio in the "Flight options" group, plus its own
+ *  "View route" button (a sibling: a button can't sit inside the card's button). */
 export function FlightOption({ o, tag, on, focusable, onPick, disabled }: Props) {
   const { facts, missing } = factsFor(o);
   const unk = missingLine(missing);
   const code = airlineCode(o);
   const label = o.airline_name + ', ' + o.dep + ' to ' + o.arr + ', ' + stopsLabel(o) + ', ' + fmt(o.price) + (tag ? ', ' + tag : '');
+  const [routeOpen, setRouteOpen] = useState(false);
   return (
+    <div className="bk-fl-wrap">
     <button
       className={'bk-fl' + (on ? ' sel' + selClass(tag) : '')}
       role="radio"
@@ -48,6 +55,20 @@ export function FlightOption({ o, tag, on, focusable, onPick, disabled }: Props)
         {tag && <span className={'bk-badge ' + badgeClass(tag)}>{tag}</span>}
       </div>
     </button>
+    <div className="bk-fl-acts">
+      <button type="button" className="bk-ghost bk-route-btn" aria-haspopup="dialog" aria-expanded={routeOpen}
+        aria-label={'View route, ' + o.origin + ' to ' + o.destination + ', ' + o.airline_name + ' ' + o.dep}
+        onClick={() => setRouteOpen((v) => !v)}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5" /><circle cx="18" cy="5" r="2.5" /><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5" /></svg>
+        View route
+      </button>
+    </div>
+    {routeOpen && (
+      <Suspense fallback={null}>
+        <RouteDialog card={o} onClose={() => setRouteOpen(false)} />
+      </Suspense>
+    )}
+    </div>
   );
 }
 

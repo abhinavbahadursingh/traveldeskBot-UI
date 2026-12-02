@@ -33,7 +33,7 @@ export function BookingsList({ tab, counts, onTab, q, onSearch, rows, isEmpty, o
 
       <div className="scroll">
         <div className="grid thead" aria-hidden="true">
-          <span>ID</span><span>Request</span><span>Status</span><span>Payment</span><span style={{ textAlign: 'right' }}>Price</span><span>Created</span><span></span>
+          <span>ID</span><span>Request</span><span>Requested by</span><span>Status</span><span>Payment</span><span style={{ textAlign: 'right' }}>Price</span><span>Created</span><span></span>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {rows.map((b, i) => (

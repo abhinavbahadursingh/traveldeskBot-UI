@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as book from '../services/book';
 import { ApiError } from '../services/book';
-import type { Details, FlightSearch, PassengerFormSpec, Traveller } from '../services/book';
+import type { Details, FlightSearch, GroupEntry, PassengerFormSpec, Traveller } from '../services/book';
 import * as bookings from '../services/bookings';
 import type { Booking } from '../services/bookings';
 import { isActive } from '../lib/status';
@@ -17,6 +17,10 @@ import { ActivityPanel, WaitingPanel } from './book/WaitingPanel';
 import { TripSummary } from './book/TripSummary';
 import { SideSkeleton, TravellerCard, UpcomingCard } from './book/SideCards';
 import { FRESH_SECONDS } from './book/HoldTimer';
+import { Toast } from './dashboard/Toast';
+import { SignInDialog } from './book/SignInDialog';
+
+const NOTICE_MS = 10_000; // how long the multi-ticket warning toast stays up
 import '../styles/book.css';
 
 const STATUS_POLL_MS = 5000;
@@ -52,17 +56,38 @@ export default function Book() {
   const [loadedFor, setLoadedFor] = useState(''); // whose draft the state holds
   const searchSeq = useRef(0); // ignores answers for a search that was replaced
   const pendingSent = useRef<number | null>(null); // restored request id while it loads
+  const [notice, setNotice] = useState<string | null>(null); // the multi-ticket warning toast
+  const noticeShownFor = useRef(''); // search id the toast already appeared for
+  const [members, setMembers] = useState<string[]>([]); // travel admins: who gets a ticket ([] = just me)
+  const [groupResult, setGroupResult] = useState<GroupEntry[] | null>(null);
+  // Sign-in for the traveller the page is about to act as (switching, or the session ran out).
+  const [signingIn, setSigningIn] = useState<{ id: string; reason?: string } | null>(null);
+  const userRef = useRef('');
+  userRef.current = user;
+  const isAdmin = !!travellers.find((t) => t.id === user)?.admin;
+  useEffect(() => { setMembers(user ? [user] : []); setGroupResult(null); }, [user]); // a new booker starts with just themselves
 
   useEffect(() => {
     document.title = 'Travel Desk — Book a trip';
     book.getTravellers().then(
       (list) => {
         setTravellers(list);
+        const session = book.getUserSession();
+        if (session && list.some((t) => t.id === session.user)) { setUser(session.user); return; }
         const saved = remembered();
-        setUser(list.some((t) => t.id === saved) ? saved : list[0]?.id || '');
+        const first = list.some((t) => t.id === saved) ? saved : list[0]?.id || '';
+        if (first) setSigningIn({ id: first });
       },
       (e: Error) => setError(e.message),
     );
+  }, []);
+
+  // The service says the session is gone (expired, or the web service restarted): sign in again.
+  useEffect(() => {
+    book.setSignInHandler(() => {
+      if (userRef.current) setSigningIn((s) => s ?? { id: userRef.current, reason: 'Your sign-in has expired. Sign in again to carry on.' });
+    });
+    return () => book.setSignInHandler(null);
   }, []);
 
   // Restore this traveller's search from the browser: no new agent call on reload.
@@ -134,6 +159,16 @@ export default function Book() {
     return () => clearInterval(iv);
   }, [fresh, search?.id, search?.finished]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // More tickets asked for than this traveller may book: pop the warning up once per search.
+  const warning = search?.status === 'ok' ? search.ticket_warning || null : null;
+  useEffect(() => {
+    if (!warning || !search?.id || noticeShownFor.current === search.id) return;
+    noticeShownFor.current = search.id;
+    setNotice(warning);
+    const t = window.setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(t);
+  }, [warning, search?.id]);
+
   // Follow a request sent to Slack until it stops moving.
   useEffect(() => {
     if (!sent || !isActive(sent.status)) return;
@@ -148,9 +183,19 @@ export default function Book() {
     pendingSent.current = null;
     setSearch(null); setError(null); setPick(null); setShowBreak(false); setMode('best');
     setSent(null); setSendError(null); setActionError(null); setNeeds(null); setFieldErrors({});
+    setMembers([]); setGroupResult(null);
   }, []);
 
-  const chooseUser = (id: string) => { setUser(id); remember(id); }; // their draft loads above
+  // Switching traveller needs their sign-in; the picker stays on the current one until then.
+  const chooseUser = (id: string) => {
+    if (id === user) return;
+    const who = travellers.find((t) => t.id === id);
+    setSigningIn({ id, reason: 'To book as ' + (who?.name || 'this traveller') + ', sign in with their name and password.' });
+  };
+  const signedIn = (s: book.UserSession) => {
+    setSigningIn(null);
+    setUser(s.user); remember(s.user); // their draft loads above
+  };
 
   const runSearch = (raw: string) => {
     const text = raw.trim();
@@ -186,9 +231,16 @@ export default function Book() {
     if (!sent && (!search || !pick)) return;
     setConfirming(true); setActionError(null); setFieldErrors({});
     try {
-      const id = sent
-        ? (await book.confirmOnWeb(user, sent.id, details)).booking_id
-        : (await book.bookHere(user, search!.id, pick!, details)).booking_id;
+      // A travel admin booking for other people: one booking per traveller.
+      if (!sent && isAdmin && members.length && !(members.length === 1 && members[0] === user)) {
+        setGroupResult((await book.bookGroup(user, search!.id, pick!, members)).bookings);
+        return;
+      }
+      const id = sent?.status === 'need_documents'
+        ? (await book.submitDocuments(user, sent.id, details)).booking_id // LetsFG asked for more details
+        : sent
+          ? (await book.confirmOnWeb(user, sent.id, details)).booking_id
+          : (await book.bookHere(user, search!.id, pick!, details)).booking_id;
       setNeeds(null);
       setSent(await bookings.get(id));
     } catch (e) {
@@ -222,6 +274,15 @@ export default function Book() {
   return (
     <div className="bk-page" id="top">
       <div className="bk-wrap">
+        {signingIn && travellers.some((t) => t.id === signingIn.id) && (
+          <SignInDialog
+            key={signingIn.id}
+            traveller={travellers.find((t) => t.id === signingIn.id)!}
+            reason={signingIn.reason}
+            onCancel={user && user !== signingIn.id ? () => setSigningIn(null) : undefined}
+            onSignedIn={signedIn}
+          />
+        )}
         <BookNav active="book" travellers={travellers} user={user} onUser={chooseUser} waiting={data ? data.waiting.length : null} />
         <Hero name={traveller?.name} data={data} />
         <SearchCard
@@ -272,6 +333,11 @@ export default function Book() {
                 fieldErrors={fieldErrors}
                 onConfirm={confirm}
                 onCancelDetails={() => { setNeeds(null); setFieldErrors({}); }}
+                isAdmin={isAdmin}
+                travellers={travellers}
+                members={members}
+                onMembers={setMembers}
+                groupResult={groupResult}
               />
             )}
             <TravellerCard traveller={traveller} />
@@ -279,6 +345,7 @@ export default function Book() {
           </aside>
         </div>
       </div>
+      {notice && <Toast text={notice} onClose={() => setNotice(null)} />}
     </div>
   );
 }

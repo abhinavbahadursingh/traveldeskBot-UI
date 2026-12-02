@@ -14,6 +14,7 @@ import { PayLink } from './PayLink';
 import { detailsGroups } from './detailsGroups';
 import { usageRows } from './usageGroup';
 import { ConfirmPanel } from './ConfirmPanel';
+import { AirportsCard } from './AirportsCard';
 import { SourceBadge } from '../../components/ui/SourceBadge';
 import { cancelledVia, confirmedVia, requestedVia } from '../../lib/channel';
 
@@ -81,7 +82,11 @@ export function BookingDrawer({ sb, onClose, onAsk, onChanged }: { sb: Booking; 
 
           <div>
             <h2 className="h2">{sb.request}</h2>
-            <p className="muted-t" style={{ margin: '8px 0 0' }}>{'Created ' + sb.created}</p>
+            <p className="muted-t" style={{ margin: '8px 0 0' }}>
+              {'Requested by '}<b style={{ color: '#0F1B2D' }}>{sb.requester}</b>
+              {sb.raw.requested_by && sb.raw.slack_user && <span className="mono">{' · ' + sb.raw.slack_user}</span>}
+              {' · Created ' + sb.created}
+            </p>
             <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '10px' }} aria-label="Where this happened">
               <SourceBadge via={requestedVia(sb)} action="Requested" />
               {confirmedVia(sb) && <SourceBadge via={confirmedVia(sb)!} action="Confirmed" />}
@@ -99,6 +104,8 @@ export function BookingDrawer({ sb, onClose, onAsk, onChanged }: { sb: Booking; 
             </div>
             {cur != null && <ProgressSteps labels={BOOKING_STEPS} current={cur} />}
           </div>
+
+          <AirportsCard details={r.details} />
 
           {isAwaiting && (
             <Callout tone="amber" icon="card">{'Pay link sent to the traveller for ' + fmt(sb.price) + '. The booking completes once payment lands and a PNR comes back.'}</Callout>

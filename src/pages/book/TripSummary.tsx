@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
-import type { Details, FlightCard, FlightSearch, PassengerFormSpec } from '../../services/book';
+import type { Details, FlightCard, FlightSearch, GroupEntry, PassengerFormSpec, Traveller } from '../../services/book';
+import { GroupPicker } from './GroupPicker';
+import { GroupStatus } from './GroupStatus';
 import type { Booking } from '../../services/bookings';
 import { fmt } from '../../lib/format';
 import { PROGRESS_STEPS, progressFor } from '../../lib/bookProgress';
@@ -7,6 +9,7 @@ import { Icon } from '../../components/ui/Icon';
 import { ProgressSteps } from '../../components/ui/ProgressSteps';
 import { daysAhead, shortDay } from './dates';
 import { PassengerForm } from './PassengerForm';
+import { GeneratingPayLink, isGeneratingPayLink } from '../../components/ui/GeneratingPayLink';
 import { stopsLabel } from './flightFacts';
 
 interface Props {
@@ -27,18 +30,24 @@ interface Props {
   fieldErrors: Record<string, string>;
   onConfirm: (details?: Details) => void; // book here (new or already sent to Slack)
   onCancelDetails: () => void;
+  // Travel admins: add other travellers to this flight (one booking each).
+  isAdmin?: boolean;
+  travellers?: Traveller[];
+  members?: string[];
+  onMembers?: (ids: string[]) => void;
+  groupResult?: GroupEntry[] | null;
 }
 
-type ConfirmProps = Pick<Props, 'confirming' | 'needs' | 'fieldErrors' | 'onConfirm' | 'onCancelDetails'> & { price?: number | null };
+type ConfirmProps = Pick<Props, 'confirming' | 'needs' | 'fieldErrors' | 'onConfirm' | 'onCancelDetails'> & { price?: number | null; label?: string };
 
 /** "Confirm & book", or the passenger form when the booking needs more details. */
-function ConfirmHere({ confirming, needs, fieldErrors, onConfirm, onCancelDetails, price }: ConfirmProps) {
+function ConfirmHere({ confirming, needs, fieldErrors, onConfirm, onCancelDetails, price, label }: ConfirmProps) {
   if (needs) {
     return <PassengerForm spec={needs} fieldErrors={fieldErrors} busy={confirming} onSubmit={onConfirm} onCancel={onCancelDetails} />;
   }
   return (
     <button className="bk-primary bk-full" onClick={() => onConfirm()} disabled={confirming}>
-      {confirming ? 'Booking…' : 'Confirm & book' + (price != null ? ' · ' + fmt(price) : '')}
+      {confirming ? (label ? 'Loading…' : 'Booking…') : label || 'Confirm & book' + (price != null ? ' · ' + fmt(price) : '')}
     </button>
   );
 }
@@ -64,10 +73,12 @@ function NextAction({ user, sent, actionError, ...confirm }: ConfirmProps & { us
       {actionError && <p className="bk-err" role="alert">{actionError}</p>}
       {sent.status === 'awaiting_confirm' && (
         <>
-          <Confirm Here {...confirm} />
+          <ConfirmHere {...confirm} />
           {!confirm.needs && <p className="bk-fine" style={{ margin: 0 }}>Or press Confirm on the Slack card. Either one books it.</p>}
         </>
       )}
+      {sent.status === 'need_documents' && <ConfirmHere {...confirm} label="Add passenger details" />}
+      {isGeneratingPayLink(sent) && <GeneratingPayLink />}
       {sent.status === 'awaiting_payment' && payUrl && (payTo.includes(user) ? (
         <>
           <a className="bk-primary bk-full" href={payUrl} target="_blank" rel="noopener noreferrer" style={linkBtn}>Pay now</a>
@@ -104,19 +115,24 @@ function FareRules({ sel }: { sel: FlightCard }) {
   );
 }
 
-function checksFor(search: FlightSearch, sel: FlightCard) {
+function checksFor(search: FlightSearch, sel: FlightCard, isAdmin: boolean) {
   const checks: { ok: boolean; text: string }[] = [];
   if (search.max_price != null) checks.push({ ok: true, text: 'Within the ' + fmt(search.max_price) + ' trip budget' });
   const days = daysAhead(sel.depart_at);
   if (days != null) checks.push({ ok: days >= 1, text: days >= 1 ? 'Booked ' + days + (days === 1 ? ' day' : ' days') + ' ahead' : 'Departs today' });
   if (sel.cabin) checks.push({ ok: sel.cabin === 'economy', text: sel.cabin === 'economy' ? 'Economy, as per policy' : 'Cabin: ' + sel.cabin });
   const asked = search.route.passengers ?? 1;
-  if (asked > 1) checks.push({ ok: false, text: 'Books 1 traveller (you asked for ' + asked + ')' });
+  if (asked > 1 && !isAdmin) checks.push({ ok: false, text: 'Books only your own ticket (you asked for ' + asked + '). Multiple tickets: travel admins only.' });
   return checks;
 }
 
-export function TripSummary({ user, search, sel, sending, sendError, sent, showBreak, onToggleBreak, onSubmit, onChange, onAnother, actionError, ...confirm }: Props) {
+export function TripSummary({ user, search, sel, sending, sendError, sent, showBreak, onToggleBreak, onSubmit, onChange, onAnother, actionError, isAdmin, travellers, members, onMembers, groupResult, ...confirm }: Props) {
   const title = sel ? sel.origin + ' → ' + sel.destination + ' · ' + shortDay(sel.depart_at) : 'Your request';
+  const people = members?.length ? members : [user];
+  const group = !!isAdmin && !(people.length === 1 && people[0] === user); // booking for others
+  const seats = people.length;
+
+  if (groupResult) return <GroupStatus entries={groupResult} title={title} onAnother={onAnother} />;
 
   if (sent) {
     const pr = progressFor(sent.status, sent.raw.pnr);
@@ -148,7 +164,7 @@ export function TripSummary({ user, search, sel, sending, sendError, sent, showB
       <div className="bk-eyebrow">Your trip</div>
       <h3 id="bk-sum">{sel ? sel.origin + ' → ' + sel.destination : 'No flight chosen yet'}</h3>
       <div className="sub">
-        {sel ? [shortDay(sel.depart_at), sel.airline_name, '1 traveller'].filter(Boolean).join(' · ') : 'Search, then pick a flight to see it here.'}
+        {sel ? [shortDay(sel.depart_at), sel.airline_name, seats === 1 ? '1 traveller' : seats + ' travellers'].filter(Boolean).join(' · ') : 'Search, then pick a flight to see it here.'}
       </div>
       {sel && search && (
         <>
@@ -166,16 +182,23 @@ export function TripSummary({ user, search, sel, sending, sendError, sent, showB
             </>
           )}
           <button className="bk-link" aria-expanded={showBreak} onClick={onToggleBreak}>{showBreak ? 'Hide fare details' : 'Show fare details'}</button>
-          <div className="bk-total"><span style={{ fontWeight: 600 }}>Total, all in</span><b><span key={sel.id} className="bk-tick">{fmt(sel.price)}</span></b></div>
+          {isAdmin && travellers && onMembers && (
+            <GroupPicker user={user} travellers={travellers} members={people} onMembers={onMembers} disabled={confirm.confirming} />
+          )}
+          <div className="bk-total"><span style={{ fontWeight: 600 }}>{seats > 1 ? 'Total for ' + seats + ', all in' : 'Total, all in'}</span><b><span key={sel.id + seats} className="bk-tick">{fmt(sel.price * seats)}</span></b></div>
           <div className="bk-checks" key={sel.id}>
-            {checksFor(search, sel).map((c) => (
+            {checksFor(search, sel, !!isAdmin).map((c) => (
               <div key={c.text} className={'bk-ck' + (c.ok ? '' : ' no')}><i aria-hidden="true">{c.ok ? '✓' : '!'}</i><span><span className="sr-only">{c.ok ? 'OK: ' : 'Check: '}</span>{c.text}</span></div>
             ))}
           </div>
           <FareRules sel={sel} />
           {(actionError || sendError) && <p className="bk-err" role="alert">{actionError || sendError}</p>}
-          <ConfirmHere {...confirm} price={sel.price} />
-          {!confirm.needs && (
+          {group ? (
+            <button className="bk-primary bk-full" onClick={() => confirm.onConfirm()} disabled={confirm.confirming || !people.length}>
+              {confirm.confirming ? 'Booking…' : 'Book for ' + seats + (seats === 1 ? ' traveller' : ' travellers') + ' · ' + fmt(sel.price * seats)}
+            </button>
+          ) : <ConfirmHere {...confirm} price={sel.price} />}
+          {!confirm.needs && !group && (
             <>
               <p className="bk-fine">Books now with LetsFG. Updates appear here and in Slack.</p>
               <button className="bk-sec" onClick={onSubmit} disabled={sending || confirm.confirming}>{sending ? 'Sending…' : 'Send to Slack to confirm there'}</button>

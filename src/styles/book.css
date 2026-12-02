@@ -84,6 +84,14 @@ button.bk-chip:hover{border-color:#cbd5e1;background:#fff}
 
 .bk-picks{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 :where(.bk-page,.bk-modal) .bk-fl{border:1.5px solid var(--line);border-radius:16px;padding:16px;background:#fff}
+/* the card plus its actions ("View route"), which sit inside the card's border along the bottom */
+.bk-fl-wrap{position:relative;display:flex;flex-direction:column;min-width:0;transition:transform .15s}
+.bk-fl-wrap>.bk-fl{flex:1;padding-bottom:58px}
+.bk-fl-wrap:hover{transform:translateY(-2px)}
+.bk-fl-wrap>.bk-fl:hover{transform:none}
+.bk-fl-acts{position:absolute;left:17.5px;right:17.5px;bottom:15.5px;display:flex;gap:8px;justify-content:flex-start}
+:where(.bk-page,.bk-modal) .bk-route-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;font-size:12.5px}
+.bk-route-btn[aria-expanded="true"]{border-color:var(--blue);color:var(--blue);background:var(--blue-soft)}
 .bk-fl{position:relative;transition:.15s;text-align:left;display:flex;flex-direction:column;min-width:0;height:100%}
 .bk-fl:hover{transform:translateY(-2px);box-shadow:0 10px 24px -14px rgba(15,23,42,.3)}
 .bk-fl.sel{border-color:var(--blue);background:linear-gradient(180deg,#fff 40%,var(--blue-soft));box-shadow:0 0 0 4px rgba(37,99,235,.1)}
@@ -298,8 +306,8 @@ button.bk-chip:hover:not(:disabled){transform:translateY(-1px)}
 
 /* flight cards: staggered entrance, spring lift, press, and a check that pops */
 .bk-fl{transition:transform .3s var(--ease-out),box-shadow .3s var(--ease-out),border-color .25s,background .25s}
-.bk-picks>.bk-fl:not(.sk){animation:popBook .45s var(--ease-out) backwards}
-.bk-picks>.bk-fl:nth-child(2){animation-delay:.06s}.bk-picks>.bk-fl:nth-child(3){animation-delay:.12s}
+.bk-picks>.bk-fl-wrap{animation:popBook .45s var(--ease-out) backwards}
+.bk-picks>.bk-fl-wrap:nth-child(2){animation-delay:.06s}.bk-picks>.bk-fl-wrap:nth-child(3){animation-delay:.12s}
 .bk-fl:active:not(:disabled):not(.sk){transform:scale(.985);transition-duration:.08s}
 .bk-fl:disabled:hover{transform:none}
 .bk-radio{transition:background .2s,border-color .2s,transform .2s}
@@ -410,3 +418,50 @@ button.bk-chip:hover:not(:disabled){transform:translateY(-1px)}
 .route-enter .bk-grid>*{animation:rise .8s var(--ease-out) backwards}
 .route-enter .bk-grid>:nth-child(2){animation-delay:.12s}
 
+/* View route: map + legs */
+.bk-route-box{width:min(760px,100%)}
+.bk-route-body{overflow-y:auto;min-height:0;flex:1;display:flex;flex-direction:column;gap:16px}
+.bk-route-map{height:340px;flex:none;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#e8eef5;z-index:0}
+.bk-route-msg{display:grid;place-items:center;font-size:13px;color:var(--muted)}
+.bk-route-pin{border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(15,23,42,.45);background:var(--blue)}
+.bk-route-pin.dep{background:#2e7d32}
+.bk-route-pin.via{background:#d97706}
+.bk-route-pin.arr{background:#dc2626}
+.bk-route-pop b{font-size:14px}
+.bk-route-pop small{display:block;color:var(--muted);margin-top:2px}
+.bk-route-tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.bk-route-leg{display:grid;grid-template-columns:14px 1fr;gap:10px;padding:6px 0}
+.bk-route-leg .pt{width:10px;height:10px;border-radius:50%;background:var(--blue);margin-top:5px;box-shadow:0 0 0 3px var(--blue-soft)}
+.bk-route-leg b{font-size:14.5px;font-variant-numeric:tabular-nums}
+.bk-route-leg sup{font-size:10px;color:var(--rose);margin-left:1px}
+.bk-route-leg small{display:block;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+.bk-route-leg small.nm{color:var(--muted)}
+.bk-route-lay{margin:4px 0 4px 6px;padding:7px 12px 7px 16px;border-left:2px dashed #fcd34d;font-size:12.5px;color:#92400e;background:var(--amber-soft);border-radius:0 9px 9px 0}
+.bk-route-sum{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px;font-size:13px;color:var(--ink-2)}
+
+/* book: travel admins add travellers (GroupPicker) and follow each booking (GroupStatus) */
+.bk-members{border:1px solid rgba(15,27,45,.1);border-radius:18px;padding:12px 14px;margin:0;display:flex;flex-direction:column;gap:6px}
+.bk-members legend{font-weight:600;font-size:14px;padding:0 6px}
+.bk-members legend small{font-weight:500;color:var(--muted);margin-left:6px}
+.bk-members label{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;cursor:pointer;font-size:14px}
+.bk-members label.on{background:rgba(47,107,255,.08)}
+.bk-members label small{color:var(--muted);font-size:12px}
+.bk-members input{width:18px;height:18px;accent-color:#2F6BFF}
+.bk-group{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.bk-group li{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.6);border:1px solid rgba(15,27,45,.08)}
+.bk-group li .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bk-group li small{color:var(--muted);line-height:1.45}
+.bk-group li .tag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(47,107,255,.12);color:#1E40AF}
+.bk-group li.invited .tag{background:rgba(245,158,11,.2);color:#854D0E}
+.bk-group li.skipped .tag{background:rgba(244,63,94,.13);color:#9F1239}
+
+/* Traveller sign-in (switching who the page books for) */
+.bk-modal-box.bk-signin{width:min(420px,100%);gap:12px}
+.bk-signin .bk-modal-h{margin-bottom:4px}
+.bk-signin .bk-err{margin:0}
+.bk-signin-field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500}
+.bk-signin-field span{color:var(--muted)}
+.bk-signin-field input{font:inherit;font-size:15px;font-weight:500;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.bk-signin-field input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(37,99,235,.15)}
+.bk-signin-acts{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+.bk-signin-acts .bk-primary{padding:11px 20px;border-radius:10px}

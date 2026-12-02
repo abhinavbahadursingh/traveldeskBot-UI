@@ -5,6 +5,7 @@ import { PageLoader, RouteProgress } from './components/RouteLoader';
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Book = lazy(() => import('./pages/Book'));
 const Gst = lazy(() => import('./pages/Gst'));
+const Admin = lazy(() => import('./pages/Admin'));
 
 function AnimatedRoutes() {
   const { pathname } = useLocation();
@@ -15,6 +16,7 @@ function AnimatedRoutes() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/book" element={<Book />} />
           <Route path="/gst" element={<Gst />} />
+          <Route path="/admin" element={<Admin />} />
         </Routes>
       </Suspense>
     </div>

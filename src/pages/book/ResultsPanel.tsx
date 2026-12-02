@@ -69,7 +69,6 @@ export function ResultsPanel({ search, error, pick, onPick, locked, left, onRelo
 
       {error && <p className="bk-err" role="alert">{error}</p>}
       {search && !ok && !running && <p className="bk-err" role="alert">{search.message || 'No flights found.'}</p>}
-
       {running && (
         <>
           <div className="bk-searching" role="status">

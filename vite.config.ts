@@ -9,9 +9,11 @@ const api: Plugin = {
   configurePreviewServer(server) { server.middlewares.use(bookingsApi); server.middlewares.use(gstApi); },
 };
 
-// /book: the bot's web booking service (python -m traveldesk.web).
+// /book and /admin: the bot's web service (python -m traveldesk.web).
+const WEB = process.env.TRAVELDESK_WEB_URL || 'http://127.0.0.1:8787';
 const bookService: Record<string, ProxyOptions> = {
-  '^/api/book/': { target: process.env.TRAVELDESK_WEB_URL || 'http://127.0.0.1:8787', changeOrigin: true },
+  '^/api/book/': { target: WEB, changeOrigin: true },
+  '^/api/admin/': { target: WEB, changeOrigin: true },
 };
 
 export default defineConfig({
