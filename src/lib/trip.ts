@@ -239,7 +239,8 @@ function nextOn(day: number, month: number, today: string, year?: number): strin
 }
 
 /** The departure a request names, or '': "12 Dec", "Dec 12", "12/12/2026", "12/12",
- *  "today", "tomorrow", "day after tomorrow", "Friday" / "next Friday". Words after
+ *  "today", "tomorrow" (tmrw…), "next day", "day after tomorrow", "Friday" / "next Friday"
+ *  (both the coming Friday, as the bot reads "back next Friday"). Words after
  *  "back" / "return" are the return, not the departure. */
 export function departFromText(text: string, today = todayIso()): string {
   const t = (text || '').toLowerCase().split(/\b(?:back|return(?:ing)?|coming back)\b/)[0];
@@ -253,8 +254,9 @@ export function departFromText(text: string, today = todayIso()): string {
   if ((m = new RegExp(`\\b${MON_RE}\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?\\b`).exec(t))) {
     return nextOn(+m[2], MONTHS[m[1]], today, m[3] ? +m[3] : undefined);
   }
-  if (/\bday after tomorrow\b/.test(t)) return addDays(today, 2);
-  if (/\btomorrow\b/.test(t)) return addDays(today, 1);
+  const TOMORROW = '(?:tomorrow|tomorow|tommorow|tommorrow|tmrw|tmr|2morrow)';
+  if (new RegExp(`\\bday after ${TOMORROW}\\b`).test(t)) return addDays(today, 2);
+  if (new RegExp(`\\b${TOMORROW}\\b`).test(t) || /\b(?:the\s+)?next\s*day\b/.test(t)) return addDays(today, 1);
   if (/\btoday\b|\btonight\b/.test(t)) return today;
   if ((m = /\b(?:next\s+)?(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/.exec(t))) {
     const want = WEEKDAYS.indexOf(m[1]);

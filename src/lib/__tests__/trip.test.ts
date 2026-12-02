@@ -141,6 +141,20 @@ describe('departure read from the request', () => {
     expect(d('Delhi to Bengaluru Friday, back Sunday', today)).toBe('2026-12-04');
     expect(d('Delhi to Mumbai Wednesday', today)).toBe('2026-12-09'); // today is Wednesday: next week's
   });
+  it('reads next day and next <weekday>', async () => {
+    const { departFromText: d } = await import('../trip');
+    expect(d('Delhi to Mumbai next day', today)).toBe('2026-12-03');
+    expect(d('Delhi to Mumbai the next day morning', today)).toBe('2026-12-03');
+    expect(d('DEL BOM nextday', today)).toBe('2026-12-03');
+    expect(d('DEL to BOM tmrw', today)).toBe('2026-12-03');
+    expect(d('DEL to BOM day after tomorow', today)).toBe('2026-12-04');
+    expect(d('DEL to BOM next Monday', today)).toBe('2026-12-07');
+    expect(d('DEL to BOM next mon evening', today)).toBe('2026-12-07');
+    expect(d('DEL to BOM next Wednesday', today)).toBe('2026-12-09'); // said on a Wednesday: next week's
+    expect(d('DEL to BOM next Friday', today)).toBe('2026-12-04'); // the coming Friday
+    expect(d('DEL to BOM next Monday, back the next day', today)).toBe('2026-12-07'); // the return's "next day" isn't the departure
+    expect(d('DEL to BOM 12 Dec, next day back', today)).toBe('2026-12-12'); // a date wins
+  });
   it('ignores the return and requests without a date', async () => {
     const { departFromText: d } = await import('../trip');
     expect(d('DEL to BOM, back 15 Dec', today)).toBe('');
