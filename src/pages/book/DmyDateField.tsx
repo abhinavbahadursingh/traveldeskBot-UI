@@ -44,7 +44,7 @@ export function DmyDateField({ id, value, onChange, min, disabled, invalid, desc
   };
 
   return (
-    <div className="bk-date">
+    <div className={'bk-dmy' + (invalid || bad ? ' bad' : '')}>
       <input
         id={id}
         type="text"
@@ -59,12 +59,12 @@ export function DmyDateField({ id, value, onChange, min, disabled, invalid, desc
         onChange={(e) => typed(e.target.value)}
         onBlur={() => { const iso = fromDmy(text); if (iso) setText(toDmy(iso)); }}
       />
-      <button type="button" className="bk-date-btn" aria-label={label} onClick={openPicker} disabled={disabled}>
+      <button type="button" className="bk-dmy-btn" aria-label={label} onClick={openPicker} disabled={disabled}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18" /></svg>
       </button>
       <input
         ref={native}
-        className="bk-date-native"
+        className="bk-dmy-native"
         type="date"
         tabIndex={-1}
         aria-hidden="true"
