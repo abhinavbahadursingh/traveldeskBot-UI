@@ -120,7 +120,7 @@ export function ResultsPanel({ search, error, pick, onPick, locked, left, onRelo
               {more.map((o) => (
                 <div key={o.id} className={'bk-row' + (pick === o.id ? ' on' : '')}>
                   <div><span className="t">{o.airline_name}</span><small>{stopsLabel(o)}{o.cabin ? ' · ' + o.cabin.charAt(0).toUpperCase() + o.cabin.slice(1) : ''}{o.fare_kind === 'split' ? ' · 2 tickets' : ''}{o.separate_tickets ? ' · ⚠ self-transfer' : ''}</small></div>
-                  <div>{o.dep} → {o.arr}{o.arr_day_offset > 0 && <sup style={{ color: 'var(--rose)', fontSize: '11px' }}>+{o.arr_day_offset}</sup>}
+                  <div>{o.dep} → {o.arr}{o.arr_day_offset > 0 && <sup style={{ color: 'var(--rose)', fontSize: '12px' }}>+{o.arr_day_offset}</sup>}
                     {o.return_leg && <small>Back {o.return_leg.dep} → {o.return_leg.arr}{o.return_leg.arr_day_offset > 0 ? ' +' + o.return_leg.arr_day_offset : ''}</small>}</div>
                   <div>{o.duration}</div>
                   <div className="p">{fmt(o.price)}</div>

@@ -143,12 +143,12 @@ function TripLegs({ sel }: { sel: FlightCard }) {
   return (
     <div className="bk-legs">
       <span className="d"></span><div><b>{sel.dep} · {sel.origin}</b>{back && <small className="bk-leg-day"> {shortDay(sel.depart_at)} · {sel.airline_name}</small>}</div>
-      <span className="v"></span><div style={{ color: 'var(--muted)', fontSize: '12px', alignSelf: 'center' }}>{sel.duration} {stopsLabel(sel).toLowerCase()}</div>
+      <span className="v"></span><div style={{ color: 'var(--muted)', fontSize: '13px', alignSelf: 'center' }}>{sel.duration} {stopsLabel(sel).toLowerCase()}</div>
       <span className="d end"></span><div><b>{sel.arr}{sel.arr_day_offset > 0 ? ' (+' + sel.arr_day_offset + ')' : ''} · {sel.destination}</b></div>
       {back && (
         <>
-          <span className="d"></span><div><b>{back.dep} · {back.origin}</b><small className="bk-leg-day"> {shortDay(back.depart_at)}{back.airline_name ? ' · ' + back.airline_name : ''}</small></div>
-          <span className="v"></span><div style={{ color: 'var(--muted)', fontSize: '12px', alignSelf: 'center' }}>{back.duration} {back.stops === 0 ? 'nonstop' : back.stops + (back.stops === 1 ? ' stop' : ' stops')}</div>
+          <span className="d bk-legs-back"></span><div className="bk-legs-back"><b>{back.dep} · {back.origin}</b><small className="bk-leg-day"> {shortDay(back.depart_at)}{back.airline_name ? ' · ' + back.airline_name : ''}</small></div>
+          <span className="v"></span><div style={{ color: 'var(--muted)', fontSize: '13px', alignSelf: 'center' }}>{back.duration} {back.stops === 0 ? 'nonstop' : back.stops + (back.stops === 1 ? ' stop' : ' stops')}</div>
           <span className="d end"></span><div><b>{back.arr}{back.arr_day_offset > 0 ? ' (+' + back.arr_day_offset + ')' : ''} · {back.destination}</b></div>
         </>
       )}
@@ -199,7 +199,7 @@ export function TripSummary({ user, search, sel, sending, sendError, sent, showB
             </>
           )}
           <NextAction user={user} sent={sent} actionError={actionError} {...confirm} price={sent.price} />
-          <div className="bk-total" style={{ marginTop: 0 }}><span style={{ fontSize: '13px', color: 'var(--muted)' }}>{'#' + sent.id + ' · ' + title}</span><b style={{ fontSize: '20px' }}>{fmt(sent.price)}</b></div>
+          <div className="bk-total" style={{ marginTop: 0 }}><span style={{ fontSize: '14px', color: 'var(--muted)' }}>{'#' + sent.id + ' · ' + title}</span><b style={{ fontSize: '21.5px' }}>{fmt(sent.price)}</b></div>
           <Link className="bk-sec" to="/">Track in bookings</Link>
           {sent.status === 'awaiting_confirm'
             ? <button className="bk-sec" onClick={onChange}>Change flight</button>

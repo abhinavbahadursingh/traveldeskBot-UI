@@ -74,7 +74,7 @@ export function AllFlightsDialog({ search, pick, locked, mode, onMode, onPick, o
                   <small>{stopsLabel(o)}{cabin(o)}</small>
                 </div>
                 <div>
-                  {o.dep} → {o.arr}{o.arr_day_offset > 0 && <sup style={{ color: 'var(--rose)', fontSize: '11px' }}>+{o.arr_day_offset}</sup>}
+                  {o.dep} → {o.arr}{o.arr_day_offset > 0 && <sup style={{ color: 'var(--rose)', fontSize: '12px' }}>+{o.arr_day_offset}</sup>}
                   {tag && <span className={'bk-badge ' + badgeClass(tag)} style={{ marginLeft: '10px' }}>{tag}</span>}
                 </div>
                 <div>{o.duration}</div>
