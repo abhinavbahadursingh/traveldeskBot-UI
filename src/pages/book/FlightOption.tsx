@@ -71,7 +71,6 @@ export function FlightOption({ o, tag, on, focusable, onPick, disabled }: Props)
           {fare.saving != null && <span className="bk-tag g">Saves {fmt(fare.saving)}</span>}
         </div>
       )}
-      {o.separate_tickets && <div className="bk-warn"><span aria-hidden="true">⚠</span> {SELF_TRANSFER_NOTE}</div>}
       {back ? (
         <div className="bk-legs2">
           <LegLine label="Out" leg={{ ...o, stops: stopsOf(o), airline_name: o.airline_name }} />
@@ -87,7 +86,12 @@ export function FlightOption({ o, tag, on, focusable, onPick, disabled }: Props)
           <div className="bk-codes"><span>{o.origin}</span><span>{o.destination}</span></div>
         </>
       )}
-      {fare?.note && <p className="bk-fare-note">{fare.note}</p>}
+      {(fare?.note || o.separate_tickets) && (
+        <div className="bk-fl-notes">
+          {o.separate_tickets && <div className="bk-warn"><span aria-hidden="true">⚠</span> {SELF_TRANSFER_NOTE}</div>}
+          {fare?.note && <p className="bk-fare-note">{fare.note}</p>}
+        </div>
+      )}
       <div className="bk-facts">
         {facts.map((f) => <span key={f.text} className={'bk-tag' + (f.tone === 'good' ? ' g' : f.tone === 'bad' ? ' r' : '')}>{f.text}</span>)}
       </div>

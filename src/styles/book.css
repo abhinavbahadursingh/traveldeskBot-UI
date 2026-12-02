@@ -111,16 +111,27 @@ button.bk-chip:hover{border-color:#cbd5e1;background:#fff}
 }
 
 /* Round trips: both legs on a card, fare type, self-transfer, two tickets after Confirm */
-.bk-legs2{display:flex;flex-direction:column;gap:8px}
-.bk-leg+.bk-leg{border-top:1px dashed var(--line);padding-top:8px}
-.bk-leg-h{display:flex;gap:8px;align-items:baseline;font-size:12px;color:var(--muted);margin-bottom:2px}
-.bk-leg-h b{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2)}
-.bk-leg .bk-times b{font-size:18px}
+/* Both legs share one grid: departure, route line and arrival line up from leg to leg (and card to card). */
+.bk-legs2{display:flex;flex-direction:column;margin-top:12px}
+.bk-leg{display:flex;flex-direction:column;gap:6px;padding:10px 0}
+.bk-leg:first-child{padding-top:0}
+.bk-leg+.bk-leg{border-top:1px dashed var(--line)}
+.bk-leg:last-child{padding-bottom:0}
+.bk-leg-h{display:flex;gap:8px;align-items:baseline;font-size:12px;color:var(--muted);min-width:0}
+.bk-leg-h b{flex:none;width:52px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-2)}
+.bk-leg-h span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bk-leg .bk-times{grid-template-columns:72px 1fr 72px;margin:0}
+.bk-leg .bk-times b{font-size:19px}
+.bk-leg .bk-times b:last-child{text-align:right}
+.bk-leg .bk-codes span{width:72px}
+.bk-leg .bk-codes span:last-child{text-align:right}
+.bk-fl-notes{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .bk-leg-day{color:var(--muted);font-size:12px;font-weight:400}
 .bk-fare-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bk-fl-top+.bk-fare-row{margin-top:10px}
 .bk-fare{font-size:12px;font-weight:600;border-radius:7px;padding:4px 8px;border:1px solid var(--line);background:#fff;color:var(--ink-2)}
 .bk-fare.split{border-color:#c7d2fe;background:var(--blue-soft);color:var(--blue)}
-.bk-fare-note{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.4}
+.bk-fare-note{font-size:12px;color:var(--muted);margin:0;line-height:1.4}
 .bk-warn{font-size:12px;font-weight:600;line-height:1.4;color:var(--amber);background:var(--amber-soft);border:1px solid #f8dfb7;border-radius:8px;padding:6px 8px}
 .bk-tag.b{background:var(--blue-soft);color:var(--blue)}
 .bk-tag.a{background:var(--amber-soft);color:var(--amber)}
