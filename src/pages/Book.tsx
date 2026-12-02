@@ -5,6 +5,7 @@ import type { Details, FlightSearch, PassengerFormSpec, Traveller } from '../ser
 import * as bookings from '../services/bookings';
 import type { Booking } from '../services/bookings';
 import { isActive } from '../lib/status';
+import { SEARCH_POLL_MS } from '../lib/polling';
 import { loadDraft, saveDraft } from '../lib/bookDraft';
 import { tripData } from '../lib/tripData';
 import type { ResultMode } from '../lib/results';
@@ -18,7 +19,6 @@ import { SideSkeleton, TravellerCard, UpcomingCard } from './book/SideCards';
 import { FRESH_SECONDS } from './book/HoldTimer';
 import '../styles/book.css';
 
-const SEARCH_POLL_MS = 2500;
 const STATUS_POLL_MS = 5000;
 const USER_KEY = 'traveldesk.book.user';
 
