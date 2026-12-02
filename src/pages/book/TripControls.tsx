@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import {
-  departOf, hotelPossible, RETURN_CHIPS, returnOf, summary, TIME_PREFS, todayIso, tripError,
+  chooseChip, chooseReturn, chooseType, departOf, hotelPossible, RETURN_CHIPS, returnOf, summary, TIME_PREFS, todayIso, tripError,
 } from '../../lib/trip';
 import type { TimePref, TripState, TripType } from '../../lib/trip';
 import { DmyDateField } from './DmyDateField';
@@ -43,12 +43,12 @@ export function TripControls({ trip, onTrip, parsedDepart, disabled }: Props) {
     const usable = TYPES.map((t, j) => (t.soon ? -1 : j)).filter((j) => j >= 0);
     const at = usable.indexOf(i);
     const next = usable[(at + step + usable.length) % usable.length];
-    set({ type: TYPES[next].value });
+    onTrip(chooseType(trip, TYPES[next].value));
     radios.current[next]?.focus();
   };
 
   return (
-    <div className="bk-trip">
+    <div className="bk-tripopts">
       <div className="bk-seg" role="radiogroup" aria-label="Trip type">
         {TYPES.map((t, i) => {
           const on = trip.type === t.value;
@@ -63,7 +63,7 @@ export function TripControls({ trip, onTrip, parsedDepart, disabled }: Props) {
               tabIndex={on ? 0 : -1}
               className={'bk-seg-opt' + (on ? ' on' : '')}
               disabled={disabled || t.soon}
-              onClick={() => !t.soon && set({ type: t.value })}
+              onClick={() => !t.soon && onTrip(chooseType(trip, t.value))}
               onKeyDown={(e) => onKey(e, i)}
             >
               {t.label}{t.soon && <small className="bk-soon"> soon</small>}
@@ -98,7 +98,7 @@ export function TripControls({ trip, onTrip, parsedDepart, disabled }: Props) {
               min={depart || today}
               invalid={!!error}
               describedBy={error ? 'bk-trip-err' : undefined}
-              onChange={(v) => set({ ret: v, retDays: null })}
+              onChange={(v) => onTrip(chooseReturn(trip, v))}
               disabled={disabled}
             />
             <small className="bk-hint" aria-hidden="true">{'\u00a0'}</small>
@@ -115,7 +115,7 @@ export function TripControls({ trip, onTrip, parsedDepart, disabled }: Props) {
                   className={'bk-chip' + (on ? ' on' : '')}
                   aria-pressed={on}
                   aria-label={'Return ' + c.long}
-                  onClick={() => set({ ret: '', retDays: on ? null : c.days })}
+                  onClick={() => onTrip(chooseChip(trip, c.days))}
                   disabled={disabled}
                 >
                   {c.label}

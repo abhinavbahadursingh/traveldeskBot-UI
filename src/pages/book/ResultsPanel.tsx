@@ -18,13 +18,17 @@ interface Props {
   onReload?: () => void;
   mode: ResultMode;
   onMode: (m: ResultMode) => void;
+  roundTrip?: boolean; // the page's options say round trip (before the search has read the text)
 }
+
+/** Round trips run up to 3 searches: the round-trip fare and both one-way legs. */
+export const COMPARING_TEXT = 'Comparing round-trip and separate fares… 30–60 s';
 
 const TOP = 3, MORE = 3;
 
 const HEADING: Record<ResultMode, string> = { best: 'picks', cheapest: 'cheapest', fastest: 'fastest', nonstop: 'nonstop' };
 
-export function ResultsPanel({ search, error, pick, onPick, locked, left, onReload, mode, onMode }: Props) {
+export function ResultsPanel({ search, error, pick, onPick, locked, left, onReload, mode, onMode, roundTrip }: Props) {
   const [allOpen, setAllOpen] = useState(false);
   const closeAll = useCallback(() => setAllOpen(false), []);
   const running = search?.status === 'running';
@@ -35,6 +39,8 @@ export function ResultsPanel({ search, error, pick, onPick, locked, left, onRelo
   const more = rest.slice(0, MORE);
   const total = search?.all?.length ?? list.length;
   const day = ok ? dayLabel(search.route.date_from) : '';
+  const isRound = search?.trip?.trip_type ? search.trip.trip_type === 'round_trip' : !!roundTrip;
+  const comparing = ok && !!search.comparing;
 
   const title = ok
     ? (list.length ? top.length + ' ' + HEADING[mode] + ' for ' + day : 'No ' + HEADING[mode] + ' flights for ' + day)
@@ -60,7 +66,7 @@ export function ResultsPanel({ search, error, pick, onPick, locked, left, onRelo
           <h2 id="bk-results">{title}</h2>
           <p>
             {ok ? 'All prices are final, with taxes and fees included.'
-              : running ? 'Live fares from LetsFG. This usually takes 1–3 minutes.'
+              : running ? (isRound ? COMPARING_TEXT : 'Live fares from LetsFG. This usually takes 1–3 minutes.')
               : 'Describe your trip above and press Find flights.'}
           </p>
         </div>
@@ -81,6 +87,12 @@ export function ResultsPanel({ search, error, pick, onPick, locked, left, onRelo
         </>
       )}
 
+      {comparing && (
+        <p className="bk-comparing" role="status">
+          <span className="bk-spin" aria-hidden="true"></span>
+          {COMPARING_TEXT}. Round-trip fares so far; two separate tickets appear here if they save enough.
+        </p>
+      )}
       {ok && (
         <>
           <div className="bk-seg" role="radiogroup" aria-label="Sort flights">
@@ -107,8 +119,9 @@ export function ResultsPanel({ search, error, pick, onPick, locked, left, onRelo
               </div>
               {more.map((o) => (
                 <div key={o.id} className={'bk-row' + (pick === o.id ? ' on' : '')}>
-                  <div><span className="t">{o.airline_name}</span><small>{stopsLabel(o)}{o.cabin ? ' · ' + o.cabin.charAt(0).toUpperCase() + o.cabin.slice(1) : ''}</small></div>
-                  <div>{o.dep} → {o.arr}{o.arr_day_offset > 0 && <sup style={{ color: 'var(--rose)', fontSize: '11px' }}>+{o.arr_day_offset}</sup>}</div>
+                  <div><span className="t">{o.airline_name}</span><small>{stopsLabel(o)}{o.cabin ? ' · ' + o.cabin.charAt(0).toUpperCase() + o.cabin.slice(1) : ''}{o.fare_kind === 'split' ? ' · 2 tickets' : ''}{o.separate_tickets ? ' · ⚠ self-transfer' : ''}</small></div>
+                  <div>{o.dep} → {o.arr}{o.arr_day_offset > 0 && <sup style={{ color: 'var(--rose)', fontSize: '11px' }}>+{o.arr_day_offset}</sup>}
+                    {o.return_leg && <small>Back {o.return_leg.dep} → {o.return_leg.arr}{o.return_leg.arr_day_offset > 0 ? ' +' + o.return_leg.arr_day_offset : ''}</small>}</div>
                   <div>{o.duration}</div>
                   <div className="p">{fmt(o.price)}</div>
                   <button className="bk-ghost" aria-pressed={pick === o.id} onClick={() => onPick(o.id)} disabled={locked}

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as book from '../services/book';
 import { ApiError } from '../services/book';
-import type { Details, FlightSearch, GroupEntry, PassengerFormSpec, Traveller } from '../services/book';
+import type { Details, FlightSearch, GroupEntry, PassengerFormSpec, ReturnLegAction, Traveller } from '../services/book';
+import { isSplit, pairView } from '../lib/legs';
 import * as bookings from '../services/bookings';
 import type { Booking } from '../services/bookings';
 import { isActive } from '../lib/status';
@@ -52,6 +53,10 @@ export default function Book() {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [sent, setSent] = useState<Booking | null>(null);
+  const [ret, setRet] = useState<Booking | null>(null); // two separate tickets: the return's booking
+  const [pairBusy, setPairBusy] = useState(false);
+  const [pairNote, setPairNote] = useState<string | null>(null);
+  const [pairError, setPairError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [needs, setNeeds] = useState<PassengerFormSpec | null>(null);
@@ -138,9 +143,10 @@ export default function Book() {
   }, [user, sent?.id, sent?.status]);
   const data = useMemo(() => (list ? tripData(list, user) : null), [list, user]);
 
-  // Follow a running search until it finishes.
+  // Follow a running search until it finishes. Round trips show their fares while the
+  // separate one-way fares are still compared (comparing), and keep polling until that's done.
   useEffect(() => {
-    if (search?.status !== 'running' || !search.id) return; // id arrives with the first answer
+    if ((search?.status !== 'running' && !search?.comparing) || !search.id) return; // id arrives with the first answer
     const seq = searchSeq.current;
     const t = window.setTimeout(() => {
       book.getSearch(search.id).then(
@@ -148,11 +154,16 @@ export default function Book() {
           if (seq !== searchSeq.current) return;
           setSearch(s);
           if (s.status === 'ok') {
-            setPick(s.picks?.[0]?.id ?? null);
+            // Keep the traveller's choice when more fares arrive; else the first pick.
+            setPick((p) => (p && s.all?.some((c) => c.id === p) ? p : s.picks?.[0]?.id ?? null));
             setLeft(freshLeft(s));
           }
         },
-        (e: Error) => { if (seq === searchSeq.current) { setSearch(null); setError(e.message); } },
+        (e: Error) => {
+          if (seq !== searchSeq.current) return;
+          if (search.status === 'ok') setSearch({ ...search, comparing: false }); // keep the fares shown
+          else { setSearch(null); setError(e.message); }
+        },
       );
     }, SEARCH_POLL_MS);
     return () => clearTimeout(t);
@@ -179,20 +190,31 @@ export default function Book() {
     return () => clearTimeout(t);
   }, [warning, search?.id]);
 
-  // Follow a request sent to Slack until it stops moving.
+  // Two separate tickets: both legs as one view (the return's booking appears once the outbound is ticketed).
+  const split = isSplit(sent?.raw);
+  const pair = useMemo(() => (sent && split ? pairView(sent.raw, ret?.raw) : null), [sent, split, ret]);
   useEffect(() => {
-    if (!sent || !isActive(sent.status)) return;
+    const id = sent?.raw.pair_id;
+    if (!split || !id || ret?.id === id) return;
+    bookings.get(id).then(setRet, () => undefined);
+  }, [split, sent?.raw.pair_id, ret?.id]);
+
+  // Follow a request until it stops moving (both tickets, for two separate tickets).
+  useEffect(() => {
+    if (!sent || !(pair ? pair.keepPolling : isActive(sent.status))) return;
     const t = window.setTimeout(() => {
       bookings.get(sent.id).then(setSent, () => setSent({ ...sent }));
+      if (ret) bookings.get(ret.id).then(setRet, () => undefined);
     }, STATUS_POLL_MS);
     return () => clearTimeout(t);
-  }, [sent]);
+  }, [sent]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const reset = useCallback(() => {
     searchSeq.current++;
     pendingSent.current = null;
     setSearch(null); setError(null); setPick(null); setShowBreak(false); setMode('best');
     setSent(null); setSendError(null); setActionError(null); setNeeds(null); setFieldErrors({});
+    setRet(null); setPairNote(null); setPairError(null);
     setMembers([]); setGroupResult(null);
   }, []);
 
@@ -207,13 +229,13 @@ export default function Book() {
     setUser(s.user); remember(s.user); // their draft loads above
   };
 
-  const runSearch = (raw: string) => {
+  const runSearch = (raw: string, options: TripState = trip) => {
     const text = raw.trim();
     if (!text || !user) return;
     reset();
     const seq = searchSeq.current;
     setSearch({ id: '', status: 'running', message: '', text, route: {}, started: Date.now() / 1000, finished: null, max_price: null, currency: 'INR' });
-    const { trip: tripFields, hotel } = toPayload(trip);
+    const { trip: tripFields, hotel } = toPayload(options);
     book.startSearch(user, text, tripFields, hotel).then(
       (s) => { if (seq === searchSeq.current) setSearch(s); },
       (e: Error) => { if (seq === searchSeq.current) { setSearch(null); setError(e.message); } },
@@ -278,6 +300,34 @@ export default function Book() {
 
   const anotherTrip = () => { reset(); setAsk(''); };
 
+  // The return of two separate tickets failed: the same three choices as in Slack.
+  const returnAction = async (action: ReturnLegAction) => {
+    const retId = pair?.legs[1].id;
+    if (retId == null) return;
+    setPairBusy(true); setPairError(null); setPairNote(null);
+    try {
+      const res = await book.returnLegAction(user, retId, action);
+      if (action === 'alternative' && res.search_text) {
+        // The outbound stays booked; the new return is its own one-way trip.
+        const oneWay: TripState = { ...trip, type: 'one_way', chosen: true, depart: '', departAuto: false };
+        setAsk(res.search_text); setTrip(oneWay);
+        runSearch(res.search_text, oneWay);
+        return;
+      }
+      setPairNote(action === 'retry'
+        ? 'Retrying the return flight. This takes a few seconds.'
+        : res.ops_told
+          ? 'The travel desk has been told to cancel your outbound ticket. It is not cancelled yet: they will confirm with you.'
+          : 'Recorded, but the ops channel couldn’t be reached. Tell the travel desk to cancel your outbound ticket.');
+      setRet(await bookings.get(retId));
+      if (sent) setSent(await bookings.get(sent.id));
+    } catch (e) {
+      setPairError((e as Error).message);
+    } finally {
+      setPairBusy(false);
+    }
+  };
+
   const traveller = travellers.find((t) => t.id === user);
   const cards = search?.status === 'ok' ? search.all || [] : [];
   const sel = cards.find((c) => c.id === pick) || null;
@@ -320,6 +370,7 @@ export default function Book() {
               onReload={sent ? undefined : reload}
               mode={mode}
               onMode={setMode}
+              roundTrip={trip.chosen && trip.type === 'round_trip'}
             />
             <div className="bk-split">
               <WaitingPanel items={data ? data.waiting : null} />
@@ -351,6 +402,11 @@ export default function Book() {
                 members={members}
                 onMembers={setMembers}
                 groupResult={groupResult}
+                pair={pair}
+                pairBusy={pairBusy}
+                pairNote={pairNote}
+                pairError={pairError}
+                onReturnAction={returnAction}
               />
             )}
             <TravellerCard traveller={traveller} />

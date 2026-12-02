@@ -157,13 +157,43 @@ export function withTextDepart(t: TripState, text: string, today = todayIso()): 
   return depart === t.depart ? t : { ...t, depart, departAuto: !!depart };
 }
 
-/** "Your return date and return time were used instead of what the text says." */
-export function overrideNote(fields: string[] | undefined): string {
-  const names = (fields || []).map((f) => FIELD_NAMES[f] || f);
-  if (!names.length) return '';
-  const list = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
-  return `Your ${list} from the options ${names.length === 1 ? 'was' : 'were'} used instead of what the text says.`;
+const dayMon = (isoDate?: string | null) => (parse(isoDate || '') ? Number(isoDate!.slice(8, 10)) + ' ' + MON[Number(isoDate!.slice(5, 7)) - 1] : '');
+const DATE_FIELDS = ['depart_date', 'return_date', 'return_in_days'];
+
+/** The options differ from the typed text: "Using your selected dates (return 15 Dec)".
+ *  `trip` = what was searched (the search's trip); without it the fields are only named. */
+export function overrideNote(
+  fields: string[] | undefined,
+  trip?: { trip_type?: string; depart_date?: string; return_date?: string | null; return_time_pref?: string } | null,
+): string {
+  const list = [...new Set(fields || [])];
+  if (!list.length) return '';
+  if (!trip) {
+    const names = list.map((f) => FIELD_NAMES[f] || f);
+    return 'Using your selected ' + names.join(', ') + '.';
+  }
+  const parts = list.map((f) => {
+    if (f === 'depart_date') return 'depart ' + dayMon(trip.depart_date);
+    if (f === 'return_date' || f === 'return_in_days') return 'return ' + dayMon(trip.return_date);
+    if (f === 'return_time_pref') return trip.return_time_pref && trip.return_time_pref !== 'any' ? trip.return_time_pref + ' return' : 'any return time';
+    if (f === 'trip_type') return trip.trip_type === 'round_trip' ? 'round trip' : 'one way';
+    return FIELD_NAMES[f] || f;
+  });
+  const what = list.every((f) => DATE_FIELDS.includes(f)) ? 'dates' : 'options';
+  return `Using your selected ${what} (${[...new Set(parts)].join(', ')})`;
 }
+
+// --- what the trip options' controls do (TripControls; tested without a browser) ---------
+
+/** One-way / Round trip: every other field stays, so switching back restores them. */
+export const chooseType = (t: TripState, type: TripType): TripState => ({ ...t, type, chosen: true });
+
+/** A +2d / +3d / +1w chip: the return becomes that many days after the departure; pressed again, off. */
+export const chooseChip = (t: TripState, days: number): TripState =>
+  ({ ...t, ret: '', retDays: !t.ret && t.retDays === days ? null : days, chosen: true });
+
+/** A return date typed or picked replaces any chip. */
+export const chooseReturn = (t: TripState, ret: string): TripState => ({ ...t, ret, retDays: null, chosen: true });
 
 // --- dd/mm/yyyy -------------------------------------------------------------------
 

@@ -1,5 +1,8 @@
 import { Link } from 'react-router-dom';
-import type { Details, FlightCard, FlightSearch, GroupEntry, PassengerFormSpec, Traveller } from '../../services/book';
+import type { Details, FlightCard, FlightSearch, GroupEntry, PassengerFormSpec, ReturnLegAction, Traveller } from '../../services/book';
+import { fareBadge, SELF_TRANSFER_NOTE } from '../../lib/legs';
+import type { PairView } from '../../lib/legs';
+import { TwoTickets } from './TwoTickets';
 import { GroupPicker } from './GroupPicker';
 import { GroupStatus } from './GroupStatus';
 import type { Booking } from '../../services/bookings';
@@ -36,6 +39,12 @@ interface Props {
   members?: string[];
   onMembers?: (ids: string[]) => void;
   groupResult?: GroupEntry[] | null;
+  // Two separate tickets after Confirm (null otherwise), and the choices when the return fails.
+  pair?: PairView | null;
+  pairBusy?: boolean;
+  pairNote?: string | null;
+  pairError?: string | null;
+  onReturnAction?: (a: ReturnLegAction) => void;
 }
 
 type ConfirmProps = Pick<Props, 'confirming' | 'needs' | 'fieldErrors' | 'onConfirm' | 'onCancelDetails'> & { price?: number | null; label?: string };
@@ -121,12 +130,33 @@ function checksFor(search: FlightSearch, sel: FlightCard, isAdmin: boolean) {
   const days = daysAhead(sel.depart_at);
   if (days != null) checks.push({ ok: days >= 1, text: days >= 1 ? 'Booked ' + days + (days === 1 ? ' day' : ' days') + ' ahead' : 'Departs today' });
   if (sel.cabin) checks.push({ ok: sel.cabin === 'economy', text: sel.cabin === 'economy' ? 'Economy, as per policy' : 'Cabin: ' + sel.cabin });
+  if (sel.fare_kind === 'split') checks.push({ ok: true, text: 'Two separate tickets: the outbound is booked first, then the return' });
+  if (sel.separate_tickets) checks.push({ ok: false, text: SELF_TRANSFER_NOTE });
   const asked = search.route.passengers ?? 1;
   if (asked > 1 && !isAdmin) checks.push({ ok: false, text: 'Books only your own ticket (you asked for ' + asked + '). Multiple tickets: travel admins only.' });
   return checks;
 }
 
-export function TripSummary({ user, search, sel, sending, sendError, sent, showBreak, onToggleBreak, onSubmit, onChange, onAnother, actionError, isAdmin, travellers, members, onMembers, groupResult, ...confirm }: Props) {
+/** Both flights of a round trip, as the selected card gives them. */
+function TripLegs({ sel }: { sel: FlightCard }) {
+  const back = sel.return_leg;
+  return (
+    <div className="bk-legs">
+      <span className="d"></span><div><b>{sel.dep} · {sel.origin}</b>{back && <small className="bk-leg-day"> {shortDay(sel.depart_at)} · {sel.airline_name}</small>}</div>
+      <span className="v"></span><div style={{ color: 'var(--muted)', fontSize: '12px', alignSelf: 'center' }}>{sel.duration} {stopsLabel(sel).toLowerCase()}</div>
+      <span className="d end"></span><div><b>{sel.arr}{sel.arr_day_offset > 0 ? ' (+' + sel.arr_day_offset + ')' : ''} · {sel.destination}</b></div>
+      {back && (
+        <>
+          <span className="d"></span><div><b>{back.dep} · {back.origin}</b><small className="bk-leg-day"> {shortDay(back.depart_at)}{back.airline_name ? ' · ' + back.airline_name : ''}</small></div>
+          <span className="v"></span><div style={{ color: 'var(--muted)', fontSize: '12px', alignSelf: 'center' }}>{back.duration} {back.stops === 0 ? 'nonstop' : back.stops + (back.stops === 1 ? ' stop' : ' stops')}</div>
+          <span className="d end"></span><div><b>{back.arr}{back.arr_day_offset > 0 ? ' (+' + back.arr_day_offset + ')' : ''} · {back.destination}</b></div>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function TripSummary({ user, search, sel, sending, sendError, sent, showBreak, onToggleBreak, onSubmit, onChange, onAnother, actionError, isAdmin, travellers, members, onMembers, groupResult, pair, pairBusy, pairNote, pairError, onReturnAction, ...confirm }: Props) {
   const title = sel ? sel.origin + ' → ' + sel.destination + ' · ' + shortDay(sel.depart_at) : 'Your request';
   const people = members?.length ? members : [user];
   const group = !!isAdmin && !(people.length === 1 && people[0] === user); // booking for others
@@ -134,8 +164,22 @@ export function TripSummary({ user, search, sel, sending, sendError, sent, showB
 
   if (groupResult) return <GroupStatus entries={groupResult} title={title} onAnother={onAnother} />;
 
+  if (sent && pair) {
+    return (
+      <section className="bk-panel bk-trip" aria-labelledby="bk-sum" aria-live="polite">
+        <div className="pop" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <TwoTickets pair={pair} busy={!!pairBusy} note={pairNote ?? null} error={pairError ?? null} onAction={(a) => onReturnAction?.(a)} />
+          <NextAction user={user} sent={sent} actionError={actionError} {...confirm} price={sent.price} />
+          <Link className="bk-sec" to="/">Track in bookings</Link>
+          <button className="bk-sec" onClick={onAnother}>Book another trip</button>
+        </div>
+      </section>
+    );
+  }
+
   if (sent) {
     const pr = progressFor(sent.status, sent.raw.pnr);
+    const oneTicket = !!sel?.return_leg && sel.fare_kind !== 'split';
     return (
       <section className="bk-panel bk-trip" aria-labelledby="bk-sum" aria-live="polite">
         <div className="pop" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -148,6 +192,12 @@ export function TripSummary({ user, search, sel, sending, sendError, sent, showB
             <p className="sub" style={{ lineHeight: 1.5 }}>{pr.text}</p>
           </div>
           {pr.ok && <ProgressSteps labels={PROGRESS_STEPS} current={pr.current} />}
+          {oneTicket && sel && (
+            <>
+              <TripLegs sel={sel} />
+              <p className="bk-fine" style={{ margin: 0 }}>One ticket covers both flights{sent.raw.pnr ? ' · PNR ' + sent.raw.pnr : ''}.</p>
+            </>
+          )}
           <NextAction user={user} sent={sent} actionError={actionError} {...confirm} price={sent.price} />
           <div className="bk-total" style={{ marginTop: 0 }}><span style={{ fontSize: '13px', color: 'var(--muted)' }}>{'#' + sent.id + ' · ' + title}</span><b style={{ fontSize: '20px' }}>{fmt(sent.price)}</b></div>
           <Link className="bk-sec" to="/">Track in bookings</Link>
@@ -168,12 +218,19 @@ export function TripSummary({ user, search, sel, sending, sendError, sent, showB
       </div>
       {sel && search && (
         <>
-          <div className="bk-legs">
-            <span className="d"></span><div><b>{sel.dep} · {sel.origin}</b></div>
-            <span className="v"></span><div style={{ color: 'var(--muted)', fontSize: '12px', alignSelf: 'center' }}>{sel.duration} {stopsLabel(sel).toLowerCase()}</div>
-            <span className="d end"></span><div><b>{sel.arr}{sel.arr_day_offset > 0 ? ' (+' + sel.arr_day_offset + ')' : ''} · {sel.destination}</b></div>
-          </div>
-          <div className="bk-kv"><span>Fare, taxes &amp; fees</span><span>{fmt(sel.price)}</span></div>
+          <TripLegs sel={sel} />
+          {fareBadge(sel) && (
+            <div className="bk-fare-row">
+              <span className={'bk-fare ' + fareBadge(sel)!.kind}>{fareBadge(sel)!.label}</span>
+              {fareBadge(sel)!.saving != null && <span className="bk-tag g">Saves {fmt(fareBadge(sel)!.saving!)}</span>}
+            </div>
+          )}
+          {sel.leg_prices ? (
+            <>
+              <div className="bk-kv"><span>Outbound ticket</span><span>{fmt(sel.leg_prices[0])}</span></div>
+              <div className="bk-kv"><span>Return ticket</span><span>{fmt(sel.leg_prices[1])}</span></div>
+            </>
+          ) : <div className="bk-kv"><span>Fare, taxes &amp; fees{sel.return_leg ? ', both ways' : ''}</span><span>{fmt(sel.price)}</span></div>}
           {showBreak && (
             <>
               {sel.fare_family && <div className="bk-kv pop"><span>Fare</span><span>{sel.fare_family}</span></div>}

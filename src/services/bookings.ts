@@ -27,6 +27,8 @@ export interface BookingRow {
   pay_approvers: string | null;
   slack_thread_ts: string | null;
   confirmed_via?: string | null; // 'web' = confirmed on the website (newer bot versions)
+  leg?: string | null; // two separate tickets: 'outbound' | 'return' (newer bot versions)
+  pair_id?: number | null; // the other ticket's booking id
   requested_by?: string | null; // traveller's name from travellers.json (server/api.ts); null = not listed
 }
 

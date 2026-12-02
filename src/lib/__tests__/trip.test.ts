@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, EMPTY_TRIP, fromSearch, hotelPossible, nights, overrideNote, returnOf, summary, toPayload, tripError } from '../trip';
+import { addDays, chooseChip, chooseReturn, chooseType, EMPTY_TRIP, fromSearch, hotelPossible, nights, overrideNote, returnOf, summary, toPayload, tripError } from '../trip';
 import type { TripState } from '../trip';
 
 const rt = (over: Partial<TripState> = {}): TripState => ({ ...EMPTY_TRIP, chosen: true, type: 'round_trip', ...over });
@@ -73,12 +73,40 @@ describe('payload', () => {
 });
 
 describe('override note', () => {
-  it('names the fields', () => {
-    expect(overrideNote(['return_date'])).toBe('Your return date from the options was used instead of what the text says.');
-    expect(overrideNote(['return_date', 'return_time_pref', 'trip_type'])).toBe(
-      'Your return date, return time and trip type from the options were used instead of what the text says.',
+  const trip = { trip_type: 'round_trip', depart_date: '2026-12-12', return_date: '2026-12-15', return_time_pref: 'evening' };
+  it('says which of the selected options were used', () => {
+    expect(overrideNote(['return_date'], trip)).toBe('Using your selected dates (return 15 Dec)');
+    expect(overrideNote(['depart_date', 'return_in_days'], trip)).toBe('Using your selected dates (depart 12 Dec, return 15 Dec)');
+    expect(overrideNote(['return_date', 'return_time_pref', 'trip_type'], trip)).toBe(
+      'Using your selected options (return 15 Dec, evening return, round trip)',
     );
-    expect(overrideNote([])).toBe('');
+    expect(overrideNote([], trip)).toBe('');
+  });
+  it('names the fields when the search has no trip (older bot)', () => {
+    expect(overrideNote(['return_date'])).toBe('Using your selected return date.');
+  });
+});
+
+describe('trip controls', () => {
+  it('switching type keeps every field, so switching back restores them', () => {
+    const filled = rt({ depart: '2026-12-12', ret: '2026-12-15', timePref: 'evening', hotel: true });
+    const oneWay = chooseType(filled, 'one_way');
+    expect(oneWay).toMatchObject({ type: 'one_way', depart: '2026-12-12', ret: '2026-12-15', timePref: 'evening', hotel: true });
+    expect(chooseType(oneWay, 'round_trip')).toEqual({ ...filled, chosen: true });
+  });
+  it('a chip sets the return date from the departure; pressed again, off', () => {
+    const t = chooseChip(rt({ depart: '2026-12-30', ret: '2027-01-10' }), 3);
+    expect(t).toMatchObject({ ret: '', retDays: 3 });
+    expect(returnOf(t)).toBe('2027-01-02'); // across the year
+    expect(summary(t)).toBe('Back Sat 2 Jan · 3 nights');
+    expect(chooseChip(t, 3).retDays).toBeNull();
+    expect(returnOf(chooseChip(rt(), 7), '2026-12-12')).toBe('2026-12-19'); // the departure read from the text
+  });
+  it('a typed return date replaces the chip, and must not be before the departure', () => {
+    const t = chooseReturn(chooseChip(rt({ depart: '2026-12-12' }), 2), '2026-12-11');
+    expect(t).toMatchObject({ ret: '2026-12-11', retDays: null });
+    expect(tripError(t, null, '2026-12-02')).toMatch(/on or after/);
+    expect(tripError(chooseReturn(t, '2026-12-12'), null, '2026-12-02')).toBeNull(); // same day is fine
   });
 });
 

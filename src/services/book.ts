@@ -64,6 +64,11 @@ export interface FlightCard {
   currency: string;
   // Round trip: the return flight (price covers both). Newer bot versions only.
   return_leg?: ReturnLeg | null;
+  // round_trip = one fare covers both flights; split = two one-way tickets booked one after the other.
+  fare_kind?: 'round_trip' | 'split' | null;
+  saving?: number | null; // split only: cheaper than the cheapest round-trip fare by this much
+  leg_prices?: [number, number]; // split only: outbound, return
+  separate_tickets?: boolean; // self-transfer: bags collected and checked in again at the connection
 }
 
 export interface ReturnLeg {
@@ -74,7 +79,10 @@ export interface ReturnLeg {
   arr: string;
   arr_day_offset: number;
   stops: number;
+  stop_airports?: string[];
   duration: string;
+  airline_name?: string | null;
+  airline_code?: string | null;
   segments: RouteSegment[];
 }
 
@@ -107,6 +115,9 @@ export interface FlightSearch {
   overridden?: string[]; // trip fields from the options that replaced what the text said
   need_return?: boolean; // round trip asked for, return day unknown
   hotel?: { check_in: string; check_out: string; nights: number } | null; // recorded only
+  // Round trips: fares are shown while the separate one-way fares are still compared.
+  comparing?: boolean;
+  fare_compare?: { winner: string; reason: string; round_trip_price: number | null; split_price: number | null; saving: number | null } | null;
   picks?: FlightCard[];
   all?: FlightCard[];
 }
@@ -233,6 +244,14 @@ export const bookGroup = (user: string, search: string, offer: string, traveller
  *  answers 409 with `needs` (the form); with them it saves them and the bot retries the booking. */
 export const submitDocuments = (user: string, bookingId: number, details?: Details) =>
   call<{ booking_id: number; status: string }>('POST', '/api/book/bookings/' + bookingId + '/documents', { user, details });
+
+/** The return of two separate tickets failed after the outbound was issued: retry it, search
+ *  another return flight (answers the search text), or ask the travel desk to cancel the outbound
+ *  (alerts ops; nothing is cancelled automatically). */
+export type ReturnLegAction = 'retry' | 'alternative' | 'cancel_outbound';
+export const returnLegAction = (user: string, returnId: number, action: ReturnLegAction) =>
+  call<{ booking_id: number; status: string; search_text?: string; ops_told?: boolean }>(
+    'POST', '/api/book/bookings/' + returnId + '/return-leg', { user, action });
 
 /** Posts the standard confirmation card to the traveller in Slack; returns the new booking id. */
 export const sendToSlack = (user: string, search: string, offer: string) =>

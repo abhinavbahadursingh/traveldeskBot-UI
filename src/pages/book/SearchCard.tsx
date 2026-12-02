@@ -32,7 +32,7 @@ export function SearchCard({ ask, onAsk, onFind, trip, onTrip, busy, traveller, 
   const r = search?.route;
   const parsed = !!(r && r.origin && r.destination);
   const pax = r?.passengers ?? 1;
-  const note = search?.status !== 'running' ? overrideNote(search?.overridden) : '';
+  const note = search?.status !== 'running' ? overrideNote(search?.overridden, search?.trip) : '';
 
   const fillRoute = (route: string) => {
     onAsk(route.replace(' → ', ' to ') + ' ');
