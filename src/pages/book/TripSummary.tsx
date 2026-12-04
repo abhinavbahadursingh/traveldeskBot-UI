@@ -7,6 +7,7 @@ import { GroupPicker } from './GroupPicker';
 import { GroupStatus } from './GroupStatus';
 import type { Booking } from '../../services/bookings';
 import { fmt } from '../../lib/format';
+import { fareChange, fareChangeText } from '../../lib/searchInputs';
 import { PROGRESS_STEPS, progressFor } from '../../lib/bookProgress';
 import { Icon } from '../../components/ui/Icon';
 import { ProgressSteps } from '../../components/ui/ProgressSteps';
@@ -76,14 +77,17 @@ function NextAction({ user, sent, actionError, ...confirm }: ConfirmProps & { us
   const payTo = (sent.raw.pay_approvers || sent.raw.slack_user || '').split(',').filter(Boolean);
   const payUrl = sent.raw.pay_url && sent.raw.pay_url.startsWith('https://') ? sent.raw.pay_url : null;
   const approve = sent.status === 'awaiting_approval' ? approveUrl(sent) : null;
+  const change = fareChange(sent); // the fare moved when the bot tried to book it
+  const webOnly = sent.raw.confirmed_via === 'web_only'; // no Slack card for this one
   const linkBtn = { textDecoration: 'none' };
   return (
     <>
       {actionError && <p className="bk-err" role="alert">{actionError}</p>}
       {sent.status === 'awaiting_confirm' && (
         <>
-          <ConfirmHere {...confirm} />
-          {!confirm.needs && <p className="bk-fine" style={{ margin: 0 }}>Or press Confirm on the Slack card. Either one books it.</p>}
+          {change && <p className="bk-trip-note" role="status">{fareChangeText(change, fmt)}</p>}
+          <ConfirmHere {...confirm} label={change ? 'Continue · ' + fmt(change.new) : confirm.label} />
+          {!confirm.needs && !webOnly && <p className="bk-fine" style={{ margin: 0 }}>Or press Confirm on the Slack card. Either one books it.</p>}
         </>
       )}
       {sent.status === 'need_documents' && <ConfirmHere {...confirm} label="Add passenger details" />}
@@ -170,7 +174,7 @@ export function TripSummary({ user, search, sel, sending, sendError, sent, showB
         <div className="pop" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <TwoTickets pair={pair} busy={!!pairBusy} note={pairNote ?? null} error={pairError ?? null} onAction={(a) => onReturnAction?.(a)} />
           <NextAction user={user} sent={sent} actionError={actionError} {...confirm} price={sent.price} />
-          <Link className="bk-sec" to="/">Track in bookings</Link>
+          <Link className="bk-sec" to="/dashboard">Track in bookings</Link>
           <button className="bk-sec" onClick={onAnother}>Book another trip</button>
         </div>
       </section>
@@ -200,7 +204,7 @@ export function TripSummary({ user, search, sel, sending, sendError, sent, showB
           )}
           <NextAction user={user} sent={sent} actionError={actionError} {...confirm} price={sent.price} />
           <div className="bk-total" style={{ marginTop: 0 }}><span style={{ fontSize: '14px', color: 'var(--muted)' }}>{'#' + sent.id + ' · ' + title}</span><b style={{ fontSize: '21.5px' }}>{fmt(sent.price)}</b></div>
-          <Link className="bk-sec" to="/">Track in bookings</Link>
+          <Link className="bk-sec" to="/dashboard">Track in bookings</Link>
           {sent.status === 'awaiting_confirm'
             ? <button className="bk-sec" onClick={onChange}>Change flight</button>
             : <button className="bk-sec" onClick={onAnother}>Book another trip</button>}

@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom';
 import type { Traveller } from '../../services/book';
 import { Icon } from '../../components/ui/Icon';
 import { initials } from './people';
+import { useTheme } from '../../lib/theme';
 
 interface Props {
-  active: 'book' | 'bookings' | 'gst' | 'admin';
+  active: 'book' | 'plan' | 'bookings' | 'gst' | 'admin';
   travellers?: Traveller[];
   user?: string;
   onUser?: (id: string) => void;
@@ -19,6 +20,8 @@ let lastPill: { left: number; width: number } | null = null;
 /** Sticky glass nav shared by Book a trip and All bookings. Policy / notifications are left out: those pages and feeds don't exist yet. */
 export function BookNav({ active, travellers = [], user = '', onUser, waiting = null, right }: Props) {
   const me = travellers.find((t) => t.id === user);
+  const [theme, setTheme] = useTheme();
+  const dark = theme === 'dark';
   const tabsRef = useRef<HTMLDivElement>(null);
   const pillRef = useRef<HTMLSpanElement>(null);
 
@@ -41,19 +44,23 @@ export function BookNav({ active, travellers = [], user = '', onUser, waiting = 
 
   return (
     <nav className="bk-nav" aria-label="Primary">
-      <div className="bk-brand">
-        <span className="bk-logo" aria-hidden="true"><Icon name="plane" size={18} style={{ strokeWidth: 2 }} /></span>
-        Travel Desk
-      </div>
+      {/* "/" is the landing page, a separate site, so this is a full page load, not a router link */}
+      <a href="/" className="bk-brand" aria-label="Wayvik home">
+        <img className="bk-logo bk-logo-img" src="/watvik.png" alt="" aria-hidden="true" />
+        Wayvik
+      </a>
       <div className="bk-tabs" ref={tabsRef}>
         <span className="bk-tab-pill" ref={pillRef} aria-hidden="true" />
         {active === 'book'
           ? <a className="on" href="#top" aria-current="page">Book a trip</a>
           : <Link to="/book">Book a trip</Link>}
+        {active === 'plan'
+          ? <a className="on" href="#top" aria-current="page"><Icon name="mic" size={15} aria-hidden="true" />Plan a trip</a>
+          : <Link to="/plan"><Icon name="mic" size={15} aria-hidden="true" />Plan a trip</Link>}
         {active === 'bookings'
           ? <a className="on" href="#top" aria-current="page">All bookings</a>
           : (
-            <Link to="/">
+            <Link to="/dashboard">
               All bookings
               {!!waiting && <span className="bk-count" aria-label={waiting + ' waiting on you'}>{waiting}</span>}
             </Link>
@@ -66,6 +73,15 @@ export function BookNav({ active, travellers = [], user = '', onUser, waiting = 
           : <Link to="/admin">Travellers</Link>}
       </div>
       <div className="bk-nav-right">
+        <button
+          type="button"
+          className="bk-iconbtn bk-theme"
+          aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
+          title={dark ? 'Light theme' : 'Dark theme'}
+          onClick={() => setTheme(dark ? 'light' : 'dark')}
+        >
+          <Icon key={theme} name={dark ? 'sun' : 'moon'} size={17} aria-hidden="true" />
+        </button>
         {right ?? (
           <span className="bk-user">
             <span className="bk-avatar" aria-hidden="true">{me ? initials(me.name).charAt(0) : '?'}</span>

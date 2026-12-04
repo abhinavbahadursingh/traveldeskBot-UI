@@ -105,7 +105,7 @@ export default function Admin() {
     }
   }, []);
 
-  useEffect(() => { document.title = 'Travel Desk — Travellers'; load(); }, [load]);
+  useEffect(() => { document.title = 'Wayvik — Travellers'; load(); }, [load]);
   useEffect(() => { if (!notice) return; const t = setTimeout(() => setNotice(null), 3500); return () => clearTimeout(t); }, [notice]);
 
   const shown = useMemo(() => {

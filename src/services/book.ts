@@ -172,6 +172,11 @@ let current: UserSession | null = getUserSession();
 /** Called when the service says the session is missing or expired. */
 let onSignInNeeded: (() => void) | null = null;
 export const setSignInHandler = (fn: (() => void) | null) => { onSignInNeeded = fn; };
+/** Another service (the planner) was told to sign in: drop the session and ask the page. */
+export function signInNeeded() {
+  saveUserSession(null);
+  onSignInNeeded?.();
+}
 
 async function call<T>(method: 'GET' | 'POST', url: string, body?: unknown): Promise<T> {
   let res: Response;
@@ -189,10 +194,7 @@ async function call<T>(method: 'GET' | 'POST', url: string, body?: unknown): Pro
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (data.sign_in && res.status === 401) {
-      saveUserSession(null);
-      onSignInNeeded?.();
-    }
+    if (data.sign_in && res.status === 401) signInNeeded();
     throw new ApiError(
       data.error || (res.status >= 500 ? 'The booking service isn’t running (python -m traveldesk.web).' : res.statusText),
       res.status,

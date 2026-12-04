@@ -27,7 +27,7 @@ export default function Dashboard() {
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<TabKey>('all');
   const [q, setQ] = useState('');
-  // /?booking=<id> opens that booking's drawer (links from the Slack ops digest).
+  // /dashboard?booking=<id> opens that booking's drawer (links from the Slack ops digest).
   const [selId, setSelId] = useState<number | null>(() => {
     const id = Number(new URLSearchParams(window.location.search).get('booking'));
     return Number.isInteger(id) && id > 0 ? id : null;
@@ -53,7 +53,7 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    document.title = 'Travel Desk — Bookings';
+    document.title = 'Wayvik — Bookings';
     load();
     const iv = window.setInterval(load, POLL_MS);
     return () => clearInterval(iv);

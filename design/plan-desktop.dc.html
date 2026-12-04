@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Travel Desk — Voice trip planner</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9ECF7}
+a{color:#3B5BDB}a:hover{color:#2B44A8}
+.card{background:linear-gradient(135deg,rgba(255,255,255,.78),rgba(255,255,255,.5));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.9);border-radius:24px;box-shadow:0 10px 30px rgba(45,55,110,.08),inset 0 1px 0 rgba(255,255,255,.9)}
+.glass{background:rgba(255,255,255,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.9)}
+.chip{font:inherit;font-size:14px;font-weight:500;padding:0 16px;height:40px;border-radius:999px;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.7);color:#0F1729;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip:hover{background:#FFFFFF;box-shadow:0 2px 8px rgba(45,55,110,.08)}
+.tab{font:inherit;font-size:15px;font-weight:500;padding:0 16px;height:40px;border-radius:12px;border:0;background:transparent;color:#5B6474;cursor:pointer}
+.tab:hover{color:#0F1729;background:rgba(255,255,255,.5)}
+.on{color:#0F1729;background:#FFFFFF;box-shadow:0 1px 3px rgba(15,23,41,.1)}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#5B6474}
+.ghost{font:inherit;font-size:13px;font-weight:600;border:0;background:transparent;color:#3B5BDB;cursor:pointer;padding:6px 0}
+@keyframes ring{0%{transform:scale(1);opacity:.5}100%{transform:scale(1.9);opacity:0}}
+@keyframes bar{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ring{position:absolute;inset:0;border-radius:999px;animation:ring 1.6s ease-out infinite}
+.bar{width:4px;height:28px;border-radius:4px;animation:bar .9s ease-in-out infinite;transform-origin:center}
+.in{animation:fade .35s ease-out both}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+</style>
+</helmet>
+<div style="min-height: 100vh; background-color: #E9ECF7; background-image: radial-gradient(rgba(15,23,41,.06) 1px, transparent 1px), linear-gradient(135deg, #C9D3F5 0%, #E4E7F3 45%, #F6E6DF 100%); background-size: 22px 22px, 100% 100%; font-family: Inter, system-ui, sans-serif; color: #0F1729">
+
+  <header style="max-width: 1280px; margin: 0 auto; padding: 24px 32px 0">
+    <div class="card" style="padding: 12px 14px 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div style="width: 44px; height: 44px; border-radius: 12px; background: #0F1729; display: flex; align-items: center; justify-content: center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>
+        </div>
+        <span style="font-size: 20px; font-weight: 700; letter-spacing: -0.015em">Travel Desk</span>
+      </div>
+      <nav class="glass" style="display: flex; gap: 2px; flex-wrap: wrap; padding: 4px; border-radius: 16px" aria-label="Main">
+        <button class="tab" type="button">Book a trip</button>
+        <button class="tab on" type="button" aria-current="page" style="display: inline-flex; align-items: center; gap: 8px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 17v4"></path></svg>Plan a trip</button>
+        <button class="tab" type="button">All bookings</button>
+        <button class="tab" type="button">GST</button>
+        <button class="tab" type="button">Travellers</button>
+      </nav>
+      <span style="flex: 1"></span>
+      <button type="button" onClick="{{ reset }}" class="chip" style="height: 44px">New trip</button>
+      <button type="button" style="font: inherit; height: 48px; padding: 0 14px 0 6px; border-radius: 14px; border: 1px solid rgba(255,255,255,.95); background: #FFFFFF; display: flex; align-items: center; gap: 10px; cursor: pointer; box-shadow: 0 2px 8px rgba(45,55,110,.08)">
+        <span style="width: 36px; height: 36px; border-radius: 999px; background: #0F1729; color: #FFFFFF; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center">M</span>
+        <span style="font-size: 15px; font-weight: 500; color: #0F1729">Mannu Bhai</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3A4250" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px">
+
+    <sc-if value="{{ isIdle }}" hint-placeholder-val="{{ true }}">
+      <section style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 28px; padding: 56px 0 24px">
+        <div style="display: flex; flex-direction: column; gap: 10px; align-items: center">
+          <span class="lbl">Voice trip planner</span>
+          <h1 style="margin: 0; font-size: 64px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.05">Where do you want to go?</h1>
+          <p style="margin: 0; font-size: 16px; color: #5B6474; max-width: 520px">Say it the way you'd tell a friend. I'll plan flights, stay and each day, then you approve.</p>
+        </div>
+        <button type="button" onClick="{{ listen }}" aria-label="Start speaking" style="position: relative; width: 112px; height: 112px; border-radius: 999px; border: 0; background: {{accent}}; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 32px rgba(59,91,219,.28)">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 17v4"></path></svg>
+        </button>
+        <span style="font-size: 14px; color: #5B6474">Tap to talk, or type below</span>
+        <form onSubmit="{{ sendStart }}" style="width: 100%; max-width: 760px; display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 22px; background: rgba(255,255,255,.7); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,.95); border-radius: 24px; box-shadow: 0 10px 30px rgba(45,55,110,.1)">
+          <label for="start-input" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Describe your trip</label>
+          <input id="start-input" type="text" value="{{ draft }}" onChange="{{ typeDraft }}" placeholder="e.g. 3 days in Goa for two from Mumbai, under ₹40k" style="font: inherit; font-size: 15px; flex: 1; min-width: 0; height: 44px; border: 0; outline: none; background: transparent; color: #0F1729">
+          <button type="button" onClick="{{ listen }}" aria-label="Speak instead" style="width: 44px; height: 44px; flex: none; border-radius: 12px; border: 0; background: #F1F3F5; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3A4250" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 17v4"></path></svg></button>
+          <button type="submit" aria-label="Plan this trip" style="width: 44px; height: 44px; flex: none; border-radius: 12px; border: 0; background: {{ sendBg }}; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+        </form>
+        <div style="display: flex; flex-direction: column; gap: 12px; align-items: center; margin-top: 8px">
+          <span style="font-size: 13px; color: #5B6474">Try saying</span>
+          <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 760px">
+            <button class="chip" type="button" onClick="{{ listen }}">“3 days in Goa for two, under ₹40k”</button>
+            <button class="chip" type="button" onClick="{{ listen }}">“Team offsite in Jaipur, 6 people, mid-Feb”</button>
+            <button class="chip" type="button" onClick="{{ listen }}">“Cheapest Delhi trip next Friday”</button>
+          </div>
+        </div>
+        <div class="card" style="display: flex; align-items: center; gap: 14px; padding: 14px 18px; margin-top: 16px; text-align: left">
+          <div style="width: 40px; height: 40px; border-radius: 10px; background: #EEF1FB; display: flex; align-items: center; justify-content: center">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3B5BDB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><path d="M16 2v4M8 2v4M3 10h18"></path></svg>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 14px; font-weight: 600">Next up: Bengaluru · 8–10 Jan</span>
+            <span style="font-size: 13px; color: #5B6474">Flight and hotel booked · 35 days away</span>
+          </div>
+          <a href="#" style="font-size: 13px; font-weight: 600; margin-left: 12px">Open</a>
+        </div>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ isVoice }}" hint-placeholder-val="{{ false }}">
+      <section style="display: flex; flex-direction: column; align-items: center; text-align: center; gap: 28px; padding: 72px 0 40px">
+        <div style="position: relative; width: 112px; height: 112px">
+          <span class="ring" style="background: {{accent}}"></span>
+          <span class="ring" style="background: {{accent}}; animation-delay: .8s"></span>
+          <button type="button" onClick="{{ reset }}" aria-label="Stop listening" style="position: relative; width: 112px; height: 112px; border-radius: 999px; border: 0; background: {{accent}}; cursor: pointer; display: flex; align-items: center; justify-content: center">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>
+          </button>
+        </div>
+        <sc-if value="{{ isListening }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 20px">
+            <div style="display: flex; gap: 5px; align-items: center; height: 32px" aria-hidden="true">
+              <sc-for list="{{ bars }}" as="b" hint-placeholder-count="9">
+                <span class="bar" style="background: {{accent}}; animation-delay: {{ b.d }}"></span>
+              </sc-for>
+            </div>
+            <span class="lbl">Listening</span>
+            <p style="margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.015em; max-width: 760px; line-height: 1.35">{{ heard }}<span style="color: #C9CED6">{{ rest }}</span></p>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isAsk }}" hint-placeholder-val="{{ false }}">
+          <div class="in" style="display: flex; flex-direction: column; align-items: center; gap: 18px">
+            <span class="lbl">One quick check</span>
+            <p style="margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.015em; max-width: 680px; line-height: 1.35">Fly back on Monday afternoon, or stay for sunset and take an evening flight?</p>
+            <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 8px">
+              <button class="chip" type="button" onClick="{{ answer }}">Afternoon</button>
+              <button class="chip" type="button" onClick="{{ answer }}">Evening</button>
+              <button class="chip" type="button" onClick="{{ answer }}">You decide</button>
+            </div>
+            <span style="font-size: 13px; color: #5B6474">Or just say your answer. I only ask when a guess could cost you.</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isPlanning }}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 20px">
+            <span class="lbl">Planning your trip</span>
+            <p style="margin: 0; font-size: 18px; color: #5B6474; max-width: 640px">“{{ request }}”</p>
+            <div class="card" style="padding: 8px 24px; display: flex; flex-direction: column; min-width: 360px; text-align: left">
+              <sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+                <div style="display: flex; align-items: center; gap: 12px; height: 48px; font-size: 15px; color: {{ s.color }}">
+                  <span style="width: 22px; height: 22px; border-radius: 999px; background: {{ s.dot }}; display: flex; align-items: center; justify-content: center">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+                  </span>{{ s.label }}
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+      </section>
+    </sc-if>
+
+    <sc-if value="{{ isPlan }}" hint-placeholder-val="{{ false }}">
+      <div class="in" style="display: flex; flex-direction: column; gap: 24px">
+
+        <section class="card" style="padding: 24px 28px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 24px">
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <span class="lbl">Your plan · Sample data</span>
+            <h1 style="margin: 0; font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1">Mumbai → Goa</h1>
+            <span style="font-size: 15px; color: #5B6474">Sat 16 – Mon 18 Jan · 2 travellers · 2 nights</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px; min-width: 260px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline">
+              <span class="num" style="font-size: 28px; font-weight: 700; letter-spacing: -0.02em">{{ total }}</span>
+              <span style="font-size: 13px; color: #5B6474">of ₹40,000 budget</span>
+            </div>
+            <div style="height: 8px; border-radius: 999px; background: #EEF1FB; overflow: hidden"><div style="height: 8px; width: {{ budgetPct }}; background: {{accent}}; border-radius: 999px"></div></div>
+            <span style="font-size: 13px; color: #1C5A2E; font-weight: 500">{{ left }} under budget</span>
+          </div>
+          <button type="button" style="font: inherit; font-size: 15px; font-weight: 600; height: 52px; padding: 0 26px; border-radius: 16px; border: 0; background: #0F1729; color: #FFFFFF; cursor: pointer">Book everything</button>
+          <div style="flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 16px; border-top: 1px solid rgba(15,23,41,.06)">
+            <span style="font-size: 13px; font-weight: 600; color: #3A4250; margin-right: 4px">What I understood</span>
+            <sc-for list="{{ facts }}" as="f" hint-placeholder-count="6">
+              <button type="button" onClick="{{ f.pick }}" title="{{ f.tip }}" style="font: inherit; font-size: 13px; font-weight: 500; height: 32px; padding: 0 12px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; background: {{ f.bg }}; color: {{ f.fg }}; border: 1px {{ f.bs }} {{ f.bd }}">{{ f.label }}</button>
+            </sc-for>
+            <span style="display: inline-flex; align-items: center; gap: 12px; margin-left: auto; font-size: 12px; color: #5B6474">
+              <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 999px; background: #EEF1FB; border: 1px solid #A5B4FC"></span>You said</span>
+              <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 999px; background: #FFFFFF; border: 1px dashed #9AA1AC"></span>I assumed · tap to change</span>
+            </span>
+          </div>
+        </section>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+          <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+
+            <section class="card" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px">
+                <h2 style="margin: 0; font-size: 17px; font-weight: 600">Day by day</h2>
+                <div class="glass" style="display: flex; gap: 2px; padding: 4px; border-radius: 14px" role="tablist">
+                  <sc-for list="{{ dayTabs }}" as="t" hint-placeholder-count="3">
+                    <button type="button" role="tab" class="{{ t.cls }}" aria-selected="{{ t.on }}" onClick="{{ t.pick }}">{{ t.label }}</button>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch">
+              <div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column">
+                <sc-for list="{{ items }}" as="it" hint-placeholder-count="4">
+                  <button type="button" onClick="{{ it.pick }}" class="in" style="font: inherit; color: inherit; text-align: left; width: 100%; border: 0; cursor: pointer; border-radius: 10px; background: {{ it.rowBg }}; display: grid; grid-template-columns: 56px 28px minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px 8px">
+                    <span class="num" style="font-size: 14px; font-weight: 600; color: #3A4250; padding-top: 6px">{{ it.time }}</span>
+                    <span style="width: 28px; height: 28px; border-radius: 8px; background: {{ it.bg }}; display: flex; align-items: center; justify-content: center; color: {{ it.fg }}">
+                      <sc-if value="{{ it.fly }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg></sc-if>
+                      <sc-if value="{{ it.stay }}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8M2 16h20M6 10V6h5v4"></path></svg></sc-if>
+                      <sc-if value="{{ it.see }}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg></sc-if>
+                    </span>
+                    <div style="display: flex; flex-direction: column; gap: 2px; padding-top: 4px">
+                      <span style="font-size: 15px; font-weight: 600">{{ it.title }}<sc-if value="{{ it.isNew }}" hint-placeholder-val="{{ false }}"><span style="margin-left: 8px; font-size: 11px; font-weight: 600; color: #2B44A8; background: #EEF1FB; padding: 2px 8px; border-radius: 999px">Added</span></sc-if></span>
+                      <span style="font-size: 13px; color: #5B6474">{{ it.sub }}</span>
+                    </div>
+                  </button>
+                </sc-for>
+              </div>
+              <div style="flex: 1 1 280px; min-height: 280px; position: relative; border-radius: 12px; overflow: hidden; background: #E7F0F7; border: 1px solid #E6E8EC" role="img" aria-label="{{ mapLabel }}">
+                <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style="position: absolute; inset: 0" aria-hidden="true">
+                  <path d="M38 0 C44 14 36 24 42 36 C48 48 40 58 46 70 C50 80 44 90 48 100 L100 100 L100 0 Z" fill="#F4F1EA"></path>
+                  <path d="M38 0 C44 14 36 24 42 36 C48 48 40 58 46 70 C50 80 44 90 48 100" fill="none" stroke="#D9E6EF" stroke-width="1.2"></path>
+                  <path d="M44 52 C60 50 72 54 100 50" fill="none" stroke="#C7DCEA" stroke-width="2.4"></path>
+                  <polyline points="{{ route }}" fill="none" stroke="{{accent}}" stroke-width=".8" stroke-dasharray="2 1.6" vector-effect="non-scaling-stroke"></polyline>
+                </svg>
+                <span style="position: absolute; left: 12px; top: 10px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #5B8BAE">Arabian Sea</span>
+                <span style="position: absolute; right: 12px; top: 47%; font-size: 11px; font-weight: 600; color: #8A8F98">Mandovi</span>
+                <sc-for list="{{ pins }}" as="p" hint-placeholder-count="3">
+                  <span style="position: absolute; left: {{ p.x }}; top: {{ p.y }}; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 6px">
+                    <span style="width: {{ p.size }}; height: {{ p.size }}; border-radius: 999px; background: {{ p.bg }}; color: #FFFFFF; border: 2px solid #FFFFFF; box-shadow: 0 2px 6px rgba(15,23,41,.2); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700">{{ p.n }}</span>
+                    <span style="font-size: 11px; font-weight: 600; color: #0F1729; background: rgba(255,255,255,.9); padding: 2px 6px; border-radius: 6px; white-space: nowrap">{{ p.name }}</span>
+                  </span>
+                </sc-for>
+                <span style="position: absolute; left: 10px; bottom: 10px; font-size: 11px; color: #3A4250; background: #FFFFFF; padding: 4px 8px; border-radius: 6px; border: 1px solid #E6E8EC">{{ drive }}</span>
+              </div>
+              </div>
+            </section>
+
+            <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px" aria-label="Bookings">
+              <div class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
+                <div style="display: flex; justify-content: space-between; align-items: center"><span class="lbl">Flights · round trip</span><button type="button" class="ghost" onClick="{{ toggleFlights }}">{{ flightBtn }}</button></div>
+                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+                  <span style="font-size: 16px; font-weight: 600">{{ flight.name }}</span>
+                  <span class="num" style="font-size: 16px; font-weight: 700">{{ flight.price }}</span>
+                </div>
+                <span style="font-size: 13px; color: #5B6474">{{ flight.sub }}</span>
+                <div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: #F3F6FF">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2B44A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                  <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 600; color: #2B44A8">Fare held · watching price</span><span style="font-size: 12px; color: #3A4250">Held until 18:00 today. If it drops, I’ll ask before switching.</span></span>
+                </div>
+                <sc-if value="{{ flightsOpen }}" hint-placeholder-val="{{ false }}">
+                  <div class="in" style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid rgba(15,23,41,.06); padding-top: 12px">
+                    <sc-for list="{{ flightAlts }}" as="f" hint-placeholder-count="2">
+                      <button type="button" onClick="{{ f.pick }}" style="font: inherit; text-align: left; display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.95); background: rgba(255,255,255,.65); cursor: pointer">
+                        <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600; color: #0F1729">{{ f.name }}</span><span style="font-size: 12px; color: #5B6474">{{ f.sub }}</span></span>
+                        <span class="num" style="font-size: 14px; font-weight: 600; color: #0F1729">{{ f.price }}</span>
+                      </button>
+                    </sc-for>
+                  </div>
+                </sc-if>
+              </div>
+              <div class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
+                <div style="display: flex; justify-content: space-between; align-items: center"><span class="lbl">Stay · 2 nights</span><button type="button" class="ghost">Change</button></div>
+                <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+                  <span style="font-size: 16px; font-weight: 600">{{ hotel.name }}</span>
+                  <span class="num" style="font-size: 16px; font-weight: 700">{{ hotel.price }}</span>
+                </div>
+                <span style="font-size: 13px; color: #5B6474">{{ hotel.sub }}</span>
+              </div>
+            </section>
+          </div>
+
+          <aside style="flex: 1 1 340px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+            <section class="card" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
+              <div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 17px; font-weight: 600">Weather in Goa</h2><span style="font-size: 12px; color: #5B6474">Forecast</span></div>
+              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+                <sc-for list="{{ weather }}" as="w" hint-placeholder-count="3">
+                  <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 12px; background: {{ w.bg }}">
+                    <span style="font-size: 12px; font-weight: 600; color: #5B6474">{{ w.day }}</span>
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F08C00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
+                    <span class="num" style="font-size: 16px; font-weight: 700">{{ w.hi }}<span style="font-weight: 500; color: #5B6474"> / {{ w.lo }}</span></span>
+                  </div>
+                </sc-for>
+              </div>
+              <span style="font-size: 13px; color: #3A4250">Sunny and dry all trip. Pack sunscreen and light cottons; evenings stay warm.</span>
+            </section>
+
+            <section class="card" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 4px">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px"><h2 style="margin: 0; font-size: 17px; font-weight: 600">Worth seeing</h2><button type="button" class="ghost" onClick="{{ togglePlaces }}">{{ placesBtn }}</button></div>
+              <sc-for list="{{ places }}" as="p" hint-placeholder-count="3">
+                <div class="in" style="display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid rgba(15,23,41,.06)">
+                  <span style="width: 72px; height: 56px; flex: none; border-radius: 10px; background: {{ p.bg }}; color: {{ p.fg }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px" aria-label="Photo of {{ p.name }}">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-5-5L5 21"></path></svg>
+                    <span style="font-size: 10px; font-weight: 600">Photo</span>
+                  </span>
+                  <div style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+                    <span style="font-size: 14px; font-weight: 600">{{ p.name }}</span>
+                    <span style="font-size: 12px; color: #5B6474">{{ p.sub }}</span>
+                  </div>
+                  <sc-if value="{{ p.inPlan }}" hint-placeholder-val="{{ true }}"><span style="font-size: 11px; font-weight: 600; color: #1C5A2E; background: #E6F4EA; padding: 3px 8px; border-radius: 999px">In plan</span></sc-if>
+                </div>
+              </sc-for>
+            </section>
+
+            <section class="card" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 10px">
+              <h2 style="margin: 0; font-size: 17px; font-weight: 600">Good to know</h2>
+              <span style="font-size: 13px; color: #3A4250; line-height: 1.5">Peak season: beach shacks fill up for dinner, so book ahead on Saturday.</span>
+              <span style="font-size: 13px; color: #3A4250; line-height: 1.5">Carry some cash for shacks, markets and parking.</span>
+            </section>
+          </aside>
+        </div>
+
+        <section class="card" style="position: sticky; bottom: 16px; padding: 14px 16px 14px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; box-shadow: 0 8px 28px rgba(15,23,41,.10)" aria-label="Talk to refine">
+          <div style="display: flex; align-items: center; gap: 12px; flex: 1 1 320px; min-width: 0">
+            <span style="width: 32px; height: 32px; flex: none; border-radius: 8px; background: #0F1729; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span>
+            <span class="in" style="font-size: 14px; color: #0F1729">{{ reply }}</span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <sc-for list="{{ refines }}" as="r" hint-placeholder-count="3">
+              <button type="button" class="chip" onClick="{{ r.pick }}" aria-pressed="{{ r.on }}" style="height: 36px; font-size: 13px; background: {{ r.bg }}; border-color: {{ r.bd }}">{{ r.label }}</button>
+            </sc-for>
+          </div>
+          <form onSubmit="{{ sendChange }}" style="flex-basis: 100%; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 16px; background: rgba(255,255,255,.75); border: 1px solid rgba(255,255,255,.95); border-radius: 16px">
+            <label for="change-input" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Change the plan</label>
+            <input id="change-input" type="text" value="{{ draft }}" onChange="{{ typeDraft }}" placeholder="Type a change, like “move dinner to 8:30”" style="font: inherit; font-size: 14px; flex: 1; min-width: 0; height: 44px; border: 0; outline: none; background: transparent; color: #0F1729">
+            <button type="button" onClick="{{ listen }}" aria-label="Speak to change the plan" style="width: 44px; height: 44px; flex: none; border-radius: 999px; border: 0; background: {{accent}}; cursor: pointer; display: flex; align-items: center; justify-content: center">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 17v4"></path></svg>
+            </button>
+            <button type="submit" aria-label="Send change" style="width: 44px; height: 44px; flex: none; border-radius: 12px; border: 0; background: {{ sendBg }}; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+          </form>
+        </section>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3B5BDB","options":["#3B5BDB","#0F766E","#7048E8","#0F1729"]},"startOnPlan":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1300}}'>
+var SAID = 'Plan a 3-day trip to Goa for two from Mumbai, 16 to 18 January, under forty thousand rupees';
+var WORDS = SAID.split(' ');
+var STEPS = ['Understood: Goa, 2 people, 16–18 Jan', 'Found 14 flights, picked the best value', 'Matched 3 stays near the beach', 'Checked weather and top places'];
+var rs = function (n) { return '₹' + n.toLocaleString('en-IN'); };
+var FLIGHTS = [
+  { id: 'a', name: 'IndiGo · nonstop', sub: 'Out 08:05 → 09:20 · Back 15:40 → 16:55', price: 14800 },
+  { id: 'b', name: 'Akasa · nonstop', sub: 'Out 06:10 → 07:25 · Back 21:00 → 22:15', price: 11600 },
+  { id: 'c', name: 'Air India · nonstop', sub: 'Out 10:30 → 11:45 · Back 18:20 → 19:35', price: 16900 }
+];
+var HOTELS = {
+  std: { name: 'Casa Saligao · 4★', sub: 'Candolim · 8 min to beach · breakfast incl.', price: 15400 },
+  beach: { name: 'Sea Breeze Retreat · 4★', sub: 'Candolim · on the beach · breakfast incl.', price: 18200 }
+};
+var EXTRAS = 3800, CRUISE = 2400;
+var PLACES = [
+  { name: 'Fort Aguada', sub: '17th-century Portuguese fort · 15 min away', ini: 'FA', bg: '#EEF1FB', fg: '#2B44A8', inPlan: true },
+  { name: 'Basilica of Bom Jesus', sub: 'UNESCO site in Old Goa · 45 min', ini: 'BJ', bg: '#FFF4E5', fg: '#B45309', inPlan: true },
+  { name: 'Fontainhas', sub: 'Colourful Latin Quarter in Panaji', ini: 'FO', bg: '#E6F4EA', fg: '#1C5A2E', inPlan: true },
+  { name: 'Chapora Fort', sub: 'Hilltop views over Vagator', ini: 'CF', bg: '#F1F3F5', fg: '#3A4250', inPlan: true },
+  { name: 'Dudhsagar Falls', sub: 'Day trip · best after monsoon', ini: 'DF', bg: '#F1F3F5', fg: '#3A4250', inPlan: false },
+  { name: 'Anjuna flea market', sub: 'Wednesdays only', ini: 'AM', bg: '#F1F3F5', fg: '#3A4250', inPlan: false }
+];
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    var plan = props.startOnPlan ?? true;
+    this.state = { stage: plan ? 'plan' : 'idle', w: 0, step: 0, day: 0, sel: 0, flight: 'a', beach: false, cruise: false, flightsOpen: false, allPlaces: false, reply: 'Here’s your plan. Say what to change, or tap a suggestion.' };
+  }
+  componentWillUnmount() { clearInterval(this.t); }
+  run() {
+    var self = this;
+    clearInterval(this.t);
+    this.setState({ stage: 'listening', w: 0, step: 0, typed: '' });
+    this.t = setInterval(function () {
+      var w = self.state.w + 1;
+      if (w <= WORDS.length) { self.setState({ w: w }); return; }
+      clearInterval(self.t);
+      self.setState({ stage: 'ask' });
+    }, 170);
+  }
+  plan() {
+    var self = this;
+    clearInterval(this.t);
+    this.setState({ stage: 'planning', step: 0 });
+    this.t = setInterval(function () {
+      var s = self.state.step + 1;
+      if (s <= STEPS.length) { self.setState({ step: s }); return; }
+      clearInterval(self.t);
+      self.setState({ stage: 'plan', day: 0, sel: 0, reply: 'Here’s your plan. Say what to change, or tap a suggestion.' });
+    }, 420);
+  }
+  renderVals() {
+    var self = this, st = this.state;
+    var accent = this.props.accent ?? '#3B5BDB';
+    var fl = FLIGHTS.filter(function (f) { return f.id === st.flight; })[0];
+    var ho = st.beach ? HOTELS.beach : HOTELS.std;
+    var total = fl.price + ho.price + EXTRAS + (st.cruise ? CRUISE : 0);
+
+    var days = [
+      [
+        { time: '08:05', kind: 'fly', title: 'Fly Mumbai → Goa', sub: fl.name + ' · lands GOI, cab to hotel booked' },
+        { time: '11:30', kind: 'stay', title: 'Check in · ' + ho.name.split(' ·')[0], sub: 'Early check-in requested' },
+        { time: '16:30', kind: 'see', title: 'Fort Aguada at sunset', sub: 'Lighthouse and sea views · 15 min drive' },
+        { time: '20:00', kind: 'see', title: 'Dinner in Candolim', sub: 'Beach shack, table for 2 reserved' }
+      ],
+      [
+        { time: '09:30', kind: 'see', title: 'Old Goa · Basilica of Bom Jesus', sub: 'Go early, before tour buses' },
+        { time: '13:00', kind: 'see', title: 'Fontainhas walk + lunch', sub: 'Panaji’s Latin Quarter' },
+        st.cruise ? { time: '17:45', kind: 'see', title: 'Mandovi sunset cruise', sub: '1 hour · ' + rs(CRUISE) + ' for 2', isNew: true } : { time: '17:30', kind: 'see', title: 'Miramar Beach', sub: 'Easy evening near Panaji' }
+      ],
+      [
+        { time: '09:30', kind: 'see', title: 'Chapora Fort', sub: 'Short climb, best views in the morning' },
+        { time: '12:00', kind: 'stay', title: 'Check out', sub: 'Bags held at hotel until 14:00' },
+        { time: '15:40', kind: 'fly', title: 'Fly Goa → Mumbai', sub: fl.name }
+      ]
+    ];
+    var COL = { fly: ['#EEF1FB', '#2B44A8'], stay: ['#FFF4E5', '#B45309'], see: ['#E6F4EA', '#1C5A2E'] };
+    var LOC = [
+      [['Goa airport', 64, 88], ['Hotel', 52, 30], ['Fort Aguada', 45, 38], ['Candolim', 50, 22]],
+      [['Old Goa', 84, 58], ['Fontainhas', 62, 58], st.cruise ? ['Cruise', 68, 50] : ['Miramar', 50, 62]],
+      [['Chapora Fort', 47, 8], ['Hotel', 52, 30], ['Goa airport', 64, 88]]
+    ][st.day];
+    var DRIVE = ['About 1 h 20 min of driving today', 'About 1 h 30 min of driving today', 'About 1 h 40 min of driving today'];
+    var sel = Math.min(st.sel || 0, LOC.length - 1);
+    var items = days[st.day].map(function (i, ix) {
+      return { time: i.time, title: i.title, sub: i.sub, isNew: !!i.isNew, fly: i.kind === 'fly', stay: i.kind === 'stay', see: i.kind === 'see', bg: COL[i.kind][0], fg: COL[i.kind][1],
+        rowBg: ix === sel ? '#F3F6FF' : 'transparent', pick: function () { self.setState({ sel: ix }); } };
+    });
+    var pins = LOC.map(function (l, ix) {
+      var on = ix === sel;
+      return { n: ix + 1, name: on ? l[0] : '', x: l[1] + '%', y: l[2] + '%', bg: on ? accent : '#5B6474', size: on ? '26px' : '20px' };
+    });
+    var dayTabs = ['Sat 16', 'Sun 17', 'Mon 18'].map(function (l, ix) {
+      var on = st.day === ix;
+      return { label: l, on: on ? 'true' : 'false', cls: on ? 'tab on' : 'tab', pick: function () { self.setState({ day: ix, sel: 0 }); } };
+    });
+    var FACTS = [
+      ['Goa', 1, ''], ['From Mumbai', 1, ''], ['2 people', 1, ''], ['16–18 Jan', 1, ''], ['Under ₹40k', 1, ''],
+      ['Nonstop flights', 0, 'nonstop flights'], ['4★ near the beach', 0, 'the hotel'], ['Relaxed pace', 0, 'the pace']
+    ];
+    var facts = FACTS.map(function (f) {
+      return { label: f[0], bg: f[1] ? '#EEF1FB' : '#FFFFFF', fg: f[1] ? '#2B44A8' : '#3A4250', bd: f[1] ? '#A5B4FC' : '#9AA1AC', bs: f[1] ? 'solid' : 'dashed',
+        tip: f[1] ? 'You said this' : 'I assumed this. Tap to change',
+        pick: function () { self.setState({ reply: f[1] ? 'You asked for ' + f[0] + '. Say it differently to change it.' : 'I guessed ' + f[2] + '. Tell me what you prefer, like “any airline is fine”.' }); } };
+    });
+
+    var refines = [
+      { label: st.flight === 'b' ? 'Cheaper flight ✓' : 'Cheaper flight', on: st.flight === 'b', go: function () {
+        var to = st.flight === 'b' ? 'a' : 'b';
+        self.setState({ flight: to, reply: to === 'b' ? 'Switched to Akasa: saves ₹3,200, but you leave at 06:10.' : 'Back on IndiGo at 08:05.' });
+      } },
+      { label: 'Stay on the beach', on: st.beach, go: function () {
+        self.setState({ beach: !st.beach, reply: !st.beach ? 'Moved you beachfront: +₹2,800 for 2 nights.' : 'Back to Casa Saligao, 8 min from the beach.' });
+      } },
+      { label: 'Add sunset cruise', on: st.cruise, go: function () {
+        self.setState({ cruise: !st.cruise, day: 1, reply: !st.cruise ? 'Added a Mandovi sunset cruise on Sunday.' : 'Removed the cruise.' });
+      } }
+    ].map(function (r) { return { label: r.label, on: r.on ? 'true' : 'false', bg: r.on ? '#EEF1FB' : '#FFFFFF', bd: r.on ? '#A5B4FC' : '#E6E8EC', pick: r.go }; });
+
+    var flightAlts = FLIGHTS.filter(function (f) { return f.id !== st.flight; }).map(function (f) {
+      return { name: f.name, sub: f.sub, price: rs(f.price), pick: function () { self.setState({ flight: f.id, flightsOpen: false, reply: 'Switched to ' + f.name.split(' ·')[0] + '. Total updated.' }); } };
+    });
+    var words = WORDS.slice(0, st.w).join(' ');
+    var rest = st.w < WORDS.length ? ' ' + WORDS.slice(st.w).join(' ') : '';
+
+    return {
+      accent: accent,
+      isIdle: st.stage === 'idle', isVoice: st.stage === 'listening' || st.stage === 'planning' || st.stage === 'ask',
+      isAsk: st.stage === 'ask', answer: function () { self.plan(); },
+      draft: st.draft || '', sendBg: (st.draft || '').trim() ? '#0F1729' : '#9AA1AC',
+      typeDraft: function (e) { self.setState({ draft: e.target.value }); },
+      request: st.typed || SAID,
+      sendStart: function (e) { e.preventDefault(); var t = (st.draft || '').trim(); if (!t) return; self.setState({ typed: t, draft: '' }); self.plan(); },
+      sendChange: function (e) { e.preventDefault(); var t = (st.draft || '').trim(); if (!t) return; self.setState({ draft: '', reply: 'Got it: “' + t + '”. Updating your plan…' }); },
+      facts: facts, pins: pins, route: LOC.map(function (l) { return l[1] + ',' + l[2]; }).join(' '),
+      drive: DRIVE[st.day], mapLabel: 'Map of today’s stops: ' + LOC.map(function (l) { return l[0]; }).join(', '),
+      isListening: st.stage === 'listening', isPlanning: st.stage === 'planning', isPlan: st.stage === 'plan',
+      listen: function () { self.run(); },
+      reset: function () { clearInterval(self.t); self.setState({ stage: 'idle' }); },
+      bars: [0, .1, .2, .3, .4, .3, .2, .1, 0].map(function (d) { return { d: d + 's' }; }),
+      heard: words, rest: rest, fullSaid: SAID,
+      steps: STEPS.map(function (l, ix) { var done = ix < st.step; return { label: l, color: done ? '#0F1729' : '#9AA1AC', dot: done ? '#2F9E44' : '#E6E8EC' }; }),
+      total: rs(total), left: rs(40000 - total), budgetPct: Math.min(100, total / 400) + '%',
+      dayTabs: dayTabs, items: items,
+      flight: { name: fl.name, sub: fl.sub + ' · 2 adults', price: rs(fl.price) },
+      hotel: { name: ho.name, sub: ho.sub, price: rs(ho.price) },
+      flightsOpen: st.flightsOpen, flightAlts: flightAlts, flightBtn: st.flightsOpen ? 'Hide' : '2 more options',
+      toggleFlights: function () { self.setState({ flightsOpen: !st.flightsOpen }); },
+      weather: [['Sat', '31°', '20°'], ['Sun', '32°', '21°'], ['Mon', '31°', '21°']].map(function (w, ix) { return { day: w[0], hi: w[1], lo: w[2], bg: ix === st.day ? 'rgba(255,236,214,.85)' : 'rgba(255,255,255,.55)' }; }),
+      places: st.allPlaces ? PLACES : PLACES.slice(0, 3),
+      placesBtn: st.allPlaces ? 'Show less' : 'See 3 more',
+      togglePlaces: function () { self.setState({ allPlaces: !st.allPlaces }); },
+      refines: refines, reply: st.reply
+    };
+  }
+}
+</script>
+</body>
+</html>

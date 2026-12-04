@@ -44,7 +44,7 @@ export function SearchCard({ ask, onAsk, onFind, trip, onTrip, busy, traveller, 
     <>
       <div className="bk-search">
         <div className="bk-search-row">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" aria-hidden="true" style={{ flex: 'none' }}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2" aria-hidden="true" style={{ flex: 'none' }}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
           <label className="sr-only" htmlFor="bk-ask">Describe your trip</label>
           <input
             id="bk-ask"
@@ -63,6 +63,11 @@ export function SearchCard({ ask, onAsk, onFind, trip, onTrip, busy, traveller, 
         <TripControls trip={trip} onTrip={onTrip} parsedDepart={r?.date_from} disabled={busy} />
         {search?.need_return && search.status !== 'running' && (
           <p className="bk-trip-note" role="status">Round trip: pick a return date or a +2d / +3d chip above, then search again.</p>
+        )}
+        {trip.departReplaced && trip.departAuto && trip.depart && (
+          <p className="bk-trip-note" role="status">
+            Departure {shortDay(trip.depart)} from your request, instead of {shortDay(trip.departReplaced)} picked earlier.
+          </p>
         )}
         {note && <p className="bk-trip-note" role="status">{note}</p>}
         {parsed && (

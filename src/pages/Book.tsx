@@ -12,6 +12,7 @@ import { EMPTY_TRIP, fromSearch, toPayload, withTextDepart } from '../lib/trip';
 import type { TripState } from '../lib/trip';
 import { tripData } from '../lib/tripData';
 import type { ResultMode } from '../lib/results';
+import { afterInputChange, offerGone } from '../lib/searchInputs';
 import { BookNav } from './book/BookNav';
 import { Hero } from './book/Hero';
 import { SearchCard } from './book/SearchCard';
@@ -76,7 +77,7 @@ export default function Book() {
   useEffect(() => { setMembers(user ? [user] : []); setGroupResult(null); }, [user]); // a new booker starts with just themselves
 
   useEffect(() => {
-    document.title = 'Travel Desk — Book a trip';
+    document.title = 'Wayvik — Book a trip';
     book.getTravellers().then(
       (list) => {
         setTravellers(list);
@@ -300,6 +301,30 @@ export default function Book() {
 
   const anotherTrip = () => { reset(); setAsk(''); };
 
+  // The traveller changed what to search for (not the page filling in what a search read):
+  // the old results, their error and the picked offer go (lib/searchInputs).
+  const inputsChanged = () => {
+    const next = afterInputChange({ search, pick, error }, !!sent);
+    if (next.dropped) searchSeq.current++; // a two-ticket comparison still polling: ignore it
+    setSearch(next.search); setPick(next.pick); setError(next.error);
+    if (sent) return;
+    setShowBreak(false); setSendError(null); setActionError(null); setNeeds(null); setFieldErrors({});
+  };
+  const onAsk = (v: string) => { setAsk(v); inputsChanged(); };
+  const onTrip = (t: TripState) => { setTrip(t); inputsChanged(); };
+
+  // The flight was gone when the bot tried to book it (web only): search the same trip again.
+  const researched = useRef<number | null>(null);
+  useEffect(() => {
+    if (!sent || !offerGone(sent) || researched.current === sent.id) return;
+    researched.current = sent.id;
+    const text = search?.text || sent.raw.request || '';
+    if (!text) return;
+    setNotice('The flight you picked is no longer available. Searching again…');
+    window.setTimeout(() => setNotice(null), NOTICE_MS);
+    runSearch(text);
+  }, [sent?.id, sent?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // The return of two separate tickets failed: the same three choices as in Slack.
   const returnAction = async (action: ReturnLegAction) => {
     const retId = pair?.legs[1].id;
@@ -339,6 +364,7 @@ export default function Book() {
           <SignInDialog
             key={signingIn.id}
             traveller={travellers.find((t) => t.id === signingIn.id)!}
+            travellers={travellers}
             reason={signingIn.reason}
             onCancel={user && user !== signingIn.id ? () => setSigningIn(null) : undefined}
             onSignedIn={signedIn}
@@ -348,10 +374,10 @@ export default function Book() {
         <Hero name={traveller?.name} data={data} />
         <SearchCard
           ask={ask}
-          onAsk={setAsk}
+          onAsk={onAsk}
           onFind={find}
           trip={trip}
-          onTrip={setTrip}
+          onTrip={onTrip}
           busy={search?.status === 'running'}
           traveller={traveller}
           search={search}

@@ -3,10 +3,10 @@
 
 :where(.bk-page,.bk-modal) :is(h1,h2,h3,h4,p){margin:0}
 :where(.bk-page,.bk-modal) button{font:inherit;cursor:pointer;border:0;background:none;color:inherit;padding:0}
-/* The booking page at 100% looks as it did at 125% browser zoom: everything 1.25x
+/* The pages at 100% look as they would at 112.5% browser zoom: everything 1.125x
    (text, spacing, widths). Dialogs are portalled outside .bk-page, so they get it too.
    vh/vw and breakpoints above are adjusted to match what browser zoom does. */
-:root{--bk-zoom:1.25}
+:root{--bk-zoom:1.125}
 .bk-page,.bk-modal{zoom:var(--bk-zoom)}
 /* Leaflet reads mouse positions wrongly inside CSS zoom: the map undoes it (same size on screen). */
 .bk-route-map{zoom:calc(1 / var(--bk-zoom))}
@@ -23,6 +23,8 @@
 .bk-nav{display:flex;align-items:center;gap:24px;background:rgba(255,255,255,.8);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);
   border-radius:18px;padding:10px 12px 10px 14px;box-shadow:var(--shadow);position:sticky;top:12px;z-index:10}
 .bk-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18.5px}
+.bk-brand{color:inherit;text-decoration:none;border-radius:12px}
+.bk-brand:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
 .bk-logo{width:36px;height:36px;border-radius:10px;background:var(--ink);display:grid;place-items:center;color:#fff}
 .bk-tabs{display:flex;gap:4px;background:#f1f4f9;border-radius:12px;padding:4px;margin-left:12px}
 .bk-tabs a{padding:8px 14px;border-radius:9px;font-size:15px;color:var(--muted);font-weight:500;display:flex;gap:6px;align-items:center;text-decoration:none}
@@ -108,7 +110,7 @@ button.bk-chip:hover{border-color:#cbd5e1;background:#fff}
 .bk-back small{text-transform:uppercase;letter-spacing:.06em;font-size:11px}
 .bk-back b{color:var(--ink);font-weight:600}
 .bk-back-stops{margin-left:auto}
-@media (max-width:800px){
+@media (max-width:720px){
   .bk-trip-rt{flex-direction:column;align-items:stretch}
   .bk-seg{display:flex}
   .bk-seg-opt{flex:1}
@@ -348,6 +350,8 @@ button.bk-chip:hover{background:var(--glass-sheen),rgba(255,255,255,.85)}
 :where(.bk-page,.bk-modal) .bk-ghost,:where(.bk-page,.bk-modal) .bk-sec,.bk-user,.bk-tabs a.on,.bk-seg button[aria-checked="true"]{box-shadow:var(--glass-edge),0 1px 3px rgba(0,0,0,.08)}
 .bk-primary{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.25);background-image:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 50%)}
 .bk-avatar,.bk-logo{box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+/* Wayvik logo: the image is its own rounded tile */
+.bk-logo-img{background:none;box-shadow:none;object-fit:contain;display:block}
 
 /* See all flights: pop-up over the page */
 .bk-modal{position:fixed;inset:0;z-index:50;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:24px;background:rgba(15,23,42,.38);
@@ -377,8 +381,8 @@ button.bk-chip:hover{background:var(--glass-sheen),rgba(255,255,255,.85)}
   box-shadow:inset 0 2px 3px rgba(255,255,255,.55),inset 0 -3px 6px rgba(30,58,138,.45),0 6px 14px -5px rgba(37,99,235,.6)}
 .bk-modal-list .bk-row:first-child{border-top:0}
 
-@media (max-width:1500px){.bk-stats{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}.bk-grid{grid-template-columns:1fr}.bk-side{position:static}.bk-hero{grid-template-columns:1fr}.bk-split{grid-template-columns:1fr}}
-@media (max-width:1025px){.bk-modal{padding:12px}.bk-modal-box{padding:16px;max-height:calc(92vh / var(--bk-zoom))}.bk-modal .bk-row{grid-template-columns:1fr auto auto}.bk-modal .bk-row>*:nth-child(5){display:block}.bk-wrap{padding:12px 16px 40px}.bk-panel-h{flex-wrap:wrap}.bk-picks{grid-template-columns:1fr}.bk-row{grid-template-columns:1fr auto}.bk-row>*:nth-child(2),.bk-row>*:nth-child(3),.bk-row>*:nth-child(5){display:none}}
+@media (max-width:1350px){.bk-stats{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}.bk-grid{grid-template-columns:1fr}.bk-side{position:static}.bk-hero{grid-template-columns:1fr}.bk-split{grid-template-columns:1fr}}
+@media (max-width:923px){.bk-modal{padding:12px}.bk-modal-box{padding:16px;max-height:calc(92vh / var(--bk-zoom))}.bk-modal .bk-row{grid-template-columns:1fr auto auto}.bk-modal .bk-row>*:nth-child(5){display:block}.bk-wrap{padding:12px 16px 40px}.bk-panel-h{flex-wrap:wrap}.bk-picks{grid-template-columns:1fr}.bk-row{grid-template-columns:1fr auto}.bk-row>*:nth-child(2),.bk-row>*:nth-child(3),.bk-row>*:nth-child(5){display:none}}
 
 /* Microinteractions: small, quick feedback. Everything here is switched off by the
    prefers-reduced-motion rule in global.css. */
@@ -467,7 +471,7 @@ button.bk-chip:hover:not(:disabled){transform:translateY(-1px)}
 .bk-rule dt{color:var(--muted)}
 .bk-rule dd{margin:0;color:var(--ink-2);overflow-wrap:anywhere}
 .bk-rule.unknown dd{color:var(--amber)}
-@media (max-width:600px){.bk-rule{grid-template-columns:1fr;gap:2px}}
+@media (max-width:540px){.bk-rule{grid-template-columns:1fr;gap:2px}}
 
 /* All bookings: same shell as Book a trip */
 .bk-live{display:flex;align-items:center;gap:8px;padding:0 12px;min-height:40px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:14px;font-weight:500;color:var(--ink-2);box-shadow:var(--glass-edge),0 1px 3px rgba(0,0,0,.08)}
@@ -477,12 +481,12 @@ button.bk-chip:hover:not(:disabled){transform:translateY(-1px)}
 .bk-iconbtn:active svg{animation:spin .6s var(--ease-out)}
 .bk-list-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}
 .bk-list .scroll{margin:0 -4px}
-@media (max-width:1025px){.bk-live span:last-child{display:none}}
+@media (max-width:923px){.bk-live span:last-child{display:none}}
 
 /* GST page */
 
 /* Zoomed in / narrow: nav tabs drop to their own row and scroll sideways instead of disappearing */
-@media (max-width:1025px){.bk-nav{flex-wrap:wrap;row-gap:10px}.bk-tabs{order:3;flex:1 0 100%;margin-left:0;overflow-x:auto;scrollbar-width:none}
+@media (max-width:923px){.bk-nav{flex-wrap:wrap;row-gap:10px}.bk-tabs{order:3;flex:1 0 100%;margin-left:0;overflow-x:auto;scrollbar-width:none}
   .bk-tabs::-webkit-scrollbar{display:none}.bk-tabs a{white-space:nowrap;flex:none}}
 
 /* ---- page-entrance choreography ---- */
@@ -564,7 +568,7 @@ button.bk-chip:hover:not(:disabled){transform:translateY(-1px)}
 .bk-signin .bk-err{margin:0}
 .bk-signin-field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
 .bk-signin-field span{color:var(--muted)}
-.bk-signin-field input{font:inherit;font-size:16px;font-weight:500;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
-.bk-signin-field input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(37,99,235,.15)}
+.bk-signin-field :is(input,select){font:inherit;font-size:16px;font-weight:500;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.bk-signin-field :is(input,select):focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(37,99,235,.15)}
 .bk-signin-acts{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
 .bk-signin-acts .bk-primary{padding:11px 20px;border-radius:10px}

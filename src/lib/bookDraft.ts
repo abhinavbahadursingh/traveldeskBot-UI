@@ -33,7 +33,10 @@ export function loadDraft(user: string): BookDraft | null {
     if (!raw) return null;
     const d = JSON.parse(raw) as BookDraft;
     const now = Date.now();
-    const search = searchExpired(d.search, now) ? null : d.search;
+    // Only a search that is running or has fares comes back: a failed one's message
+    // would show as an error before the traveller has searched anything.
+    const usable = d.search?.status === 'running' || d.search?.status === 'ok';
+    const search = !usable || searchExpired(d.search, now) ? null : d.search;
     const sentId = d.sentId != null && now - d.savedAt <= SENT_TTL_MS ? d.sentId : null;
     if (!search && sentId == null && !d.ask) return null;
     return { ...d, search, pick: search ? d.pick : null, sentId };

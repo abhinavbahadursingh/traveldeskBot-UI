@@ -19,8 +19,8 @@ export function Header({ variant, onRefresh, travellers = [], user = '', onUser 
       style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '10px 10px 10px 12px', borderRadius: '999px' }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-        <span className="logo" aria-hidden="true"><Icon name="plane" size={20} /></span>
-        <span style={{ fontFamily: "'Inter Tight', sans-serif", fontWeight: 650, fontSize: '18px', letterSpacing: '-0.01em' }}>Travel Desk</span>
+        <img className="logo logo-img" src="/watvik.png" alt="" aria-hidden="true" />
+        <span style={{ fontFamily: "'Inter Tight', sans-serif", fontWeight: 650, fontSize: '18px', letterSpacing: '-0.01em' }}>Wayvik</span>
       </div>
       {variant === 'dashboard' ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -31,7 +31,7 @@ export function Header({ variant, onRefresh, travellers = [], user = '', onUser 
         <>
           <nav aria-label="Primary" style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', padding: '4px', borderRadius: '999px', background: 'rgba(15,27,45,.05)' }}>
             <a className="nav on" href="#book" aria-current="page">Book a trip</a>
-            <Link className="nav" to="/">All bookings</Link>
+            <Link className="nav" to="/dashboard">All bookings</Link>
           </nav>
           <span className="chip who" style={{ background: 'rgba(255,255,255,.75)' }}>
             <span style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#0F1B2D', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '12px', fontWeight: 600 }} aria-hidden="true">{me ? me.name.charAt(0).toUpperCase() : '?'}</span>

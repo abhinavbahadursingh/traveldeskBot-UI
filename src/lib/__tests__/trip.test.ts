@@ -169,7 +169,13 @@ describe('departure read from the request', () => {
     t = fromSearch(t, { trip_type: 'one_way', depart_date: '2026-12-15', return_date: null, return_time_pref: 'any' });
     expect(t.depart).toBe('2026-12-15');
     const typed = { ...t, depart: '2026-12-20', departAuto: false };
-    expect(withTextDepart(typed, 'DEL to BOM 1 Jan', today).depart).toBe('2026-12-20');
+    expect(withTextDepart(typed, 'DEL to BOM', today)).toBe(typed); // no date in the request: the typed one stays
+    // A date in the request wins over the typed one, which is kept for the note…
+    const replaced = withTextDepart(typed, 'DEL to BOM 1 Jan', today);
+    expect(replaced).toMatchObject({ depart: '2027-01-01', departAuto: true, departReplaced: '2026-12-20' });
+    expect(toPayload({ ...replaced, chosen: true }).trip).toEqual({ trip_type: 'one_way' }); // not sent: the text says it
+    // …and comes back when the request stops naming a day.
+    expect(withTextDepart(replaced, 'DEL to BOM', today)).toMatchObject({ depart: '2026-12-20', departAuto: false, departReplaced: undefined });
     expect(toPayload({ ...rt(), depart: '2026-12-12', departAuto: true }).trip).toEqual({ trip_type: 'round_trip' });
     expect(toPayload({ ...rt(), depart: '2026-12-12' }).trip).toEqual({ trip_type: 'round_trip', depart_date: '2026-12-12' });
   });

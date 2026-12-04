@@ -1,23 +1,33 @@
 import { defineConfig, type Plugin, type ProxyOptions } from 'vite';
 import react from '@vitejs/plugin-react';
 import { bookingsApi, gstApi } from './server/api';
+import { landingPage } from './server/landing';
 
 // Dashboard API: reads/writes the bot's SQLite DB directly (server/api.ts).
+// "/" is the Wayvik landing page (landing/, built separately); the app starts at /dashboard.
+// Added directly (not as a returned hook) so it runs before Vite's own index.html handling.
+const landing: Plugin = {
+  name: 'wayvik-landing',
+  configureServer(server) { server.middlewares.use(landingPage); },
+  configurePreviewServer(server) { server.middlewares.use(landingPage); },
+};
+
 const api: Plugin = {
   name: 'traveldesk-api',
   configureServer(server) { server.middlewares.use(bookingsApi); server.middlewares.use(gstApi); },
   configurePreviewServer(server) { server.middlewares.use(bookingsApi); server.middlewares.use(gstApi); },
 };
 
-// /book and /admin: the bot's web service (python -m traveldesk.web).
+// /book, /plan and /admin: the bot's web service (python -m traveldesk.web).
 const WEB = process.env.TRAVELDESK_WEB_URL || 'http://127.0.0.1:8787';
 const bookService: Record<string, ProxyOptions> = {
   '^/api/book/': { target: WEB, changeOrigin: true },
   '^/api/admin/': { target: WEB, changeOrigin: true },
+  '^/api/plan(/|$)': { target: WEB, changeOrigin: true },
 };
 
 export default defineConfig({
-  plugins: [react(), api],
+  plugins: [react(), landing, api],
   server: { proxy: bookService },
   preview: { proxy: bookService },
 });

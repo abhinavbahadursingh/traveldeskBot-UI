@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { signIn, type Traveller, type UserSession } from '../../services/book';
+import { getTravellers, signIn, type Traveller, type UserSession } from '../../services/book';
 import { useDialogFocus } from '../../lib/useDialogFocus';
 
 interface Props {
-  traveller: Traveller;
+  /** Who is picked first; left out, the first traveller in the list. */
+  traveller?: Traveller;
+  /** Everyone who can sign in; left out, the dialog loads them (travellers.json). */
+  travellers?: Traveller[];
   /** Why the dialog is open: switching traveller, or the session ran out. */
   reason?: string;
   /** Leave out when there's no one to go back to (nobody is signed in yet). */
@@ -12,29 +15,50 @@ interface Props {
   onSignedIn: (s: UserSession) => void;
 }
 
-/** Sign in as a traveller before the page books for them. The name is filled in
- *  from Slack; the password is theirs (0000 until changed). */
-export function SignInDialog({ traveller, reason, onCancel, onSignedIn }: Props) {
+const label = (t: Traveller) => (t.username && t.username !== t.name ? t.name + ' (' + t.username + ')' : t.name);
+
+/** Sign in as a traveller before the page plans or books for them: pick the name
+ *  from the list, then their password (0000 until changed). */
+export function SignInDialog({ traveller, travellers, reason, onCancel, onSignedIn }: Props) {
   const box = useRef<HTMLFormElement>(null);
-  const [name, setName] = useState(traveller.username || traveller.name);
+  const [list, setList] = useState<Traveller[] | null>(travellers ?? null);
+  const [who, setWho] = useState(traveller?.id ?? travellers?.[0]?.id ?? '');
   const [pass, setPass] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const passRef = useRef<HTMLInputElement>(null);
   useDialogFocus(box);
-  useEffect(() => passRef.current?.focus({ preventScroll: true }), []); // the name is filled in already
+  useEffect(() => passRef.current?.focus({ preventScroll: true }), []); // a name is picked already
+
+  // No list handed in: load everyone who can sign in.
+  useEffect(() => {
+    if (travellers) return;
+    let alive = true;
+    getTravellers().then(
+      (all) => {
+        if (!alive) return;
+        setList(all);
+        setWho((w) => (all.some((t) => t.id === w) ? w : all[0]?.id ?? ''));
+      },
+      (e: Error) => { if (alive) { setList([]); setError(e.message); } },
+    );
+    return () => { alive = false; };
+  }, [travellers]);
+
+  const picked = list?.find((t) => t.id === who) ?? null;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !pass) { setError('Enter your name and password.'); return; }
+    if (!picked || !pass) { setError(picked ? 'Enter your password.' : 'Choose your name.'); return; }
     setBusy(true);
     setError(null);
     try {
-      onSignedIn(await signIn(name.trim(), pass, traveller.id));
+      onSignedIn(await signIn(picked.username || picked.name, pass, picked.id));
     } catch (err) {
       setError((err as Error).message);
       setPass('');
       setBusy(false);
+      passRef.current?.focus();
     }
   };
 
@@ -44,14 +68,24 @@ export function SignInDialog({ traveller, reason, onCancel, onSignedIn }: Props)
         onSubmit={submit} onKeyDown={(e) => { if (e.key === 'Escape' && onCancel) onCancel(); }} noValidate>
         <div className="bk-modal-h">
           <div>
-            <h2 id="bk-signin-h">Sign in as {traveller.name}</h2>
+            <h2 id="bk-signin-h">{picked ? 'Sign in as ' + picked.name : 'Sign in'}</h2>
             <p>{reason || 'Confirm it’s you before booking for this traveller.'}</p>
           </div>
         </div>
         {error && <p className="bk-err" role="alert">{error}</p>}
         <label className="bk-signin-field" htmlFor="bk-signin-user">
-          <span>Name (as in Slack)</span>
-          <input id="bk-signin-user" value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" spellCheck={false} />
+          <span>Name</span>
+          <select
+            id="bk-signin-user"
+            value={who}
+            onChange={(e) => { setWho(e.target.value); setError(null); passRef.current?.focus(); }}
+            disabled={!list?.length}
+            autoComplete="username"
+          >
+            {list === null && <option value="">Loading names…</option>}
+            {list?.length === 0 && <option value="">No travellers found</option>}
+            {list?.map((t) => <option key={t.id} value={t.id}>{label(t)}</option>)}
+          </select>
         </label>
         <label className="bk-signin-field" htmlFor="bk-signin-pass">
           <span>Password</span>
@@ -59,7 +93,7 @@ export function SignInDialog({ traveller, reason, onCancel, onSignedIn }: Props)
         </label>
         <div className="bk-signin-acts">
           {onCancel && <button type="button" className="bk-ghost" onClick={onCancel}>Cancel</button>}
-          <button className="bk-primary" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+          <button className="bk-primary" type="submit" disabled={busy || !picked}>{busy ? 'Signing in…' : 'Sign in'}</button>
         </div>
       </form>
     </div>,

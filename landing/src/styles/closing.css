@@ -1,0 +1,60 @@
+/* ---------- Testimonials (3D stack) ---------- */
+.stack{position:relative;max-width:720px;height:340px;margin:40px auto 0;transform-style:preserve-3d}
+.quote{position:absolute;inset:0;margin:0;padding:clamp(26px,4vw,44px);display:flex;flex-direction:column;justify-content:space-between;transform-origin:50% 0;will-change:transform;background:linear-gradient(160deg,rgba(30,38,82,.92),rgba(14,20,48,.94))}
+.quote blockquote{margin:0;position:relative}
+.quote blockquote::before{content:"“";position:absolute;left:-6px;top:-34px;font-family:var(--display);font-size:110px;line-height:1;background:var(--sunrise);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:.8}
+.quote p{font-family:var(--display);font-size:clamp(20px,2.2vw,28px);line-height:1.3;letter-spacing:-.01em;min-height:3.9em;padding-top:30px}
+.quote figcaption{display:flex;gap:12px;align-items:center}
+.quote figcaption b{display:block}
+.quote figcaption small{color:var(--ink-3)}
+.stack-dots{display:flex;justify-content:center;gap:10px;margin-top:34px}
+.stack-dots button{width:34px;height:34px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.stack-dots button::before{content:"";width:8px;height:8px;border-radius:999px;background:rgba(255,255,255,.3);transition:width .5s var(--ease),background .4s}
+.stack-dots button[aria-selected="true"]::before{width:26px;background:var(--sunrise)}
+@media (max-width:640px){.stack{height:400px}}
+
+/* ---------- Final CTA ---------- */
+.cta{min-height:100vh;display:grid;place-items:center;text-align:center;overflow:hidden;background:linear-gradient(180deg,rgba(26,16,48,0) 0%,#2a1745 9%,#4a2458 20%,#a8445e 40%,#f07a5c 58%,#ffb070 72%,#ffd59a 86%)}
+.cta-sky{position:absolute;inset:0;pointer-events:none}
+.cta-sun{position:absolute;left:50%;bottom:18%;width:min(520px,70vw);aspect-ratio:1;margin-left:min(-260px,-35vw);border-radius:50%;background:radial-gradient(circle,#fff1c6 0%,#ffd07a 35%,rgba(255,170,90,.5) 55%,transparent 70%);will-change:transform}
+/* GSAP owns transform (parallax), so the layers are lowered with bottom, as a share of their height */
+.mtn{--h:clamp(280px,42vw,640px);position:absolute;left:-5%;width:110%;max-width:none;height:var(--h);will-change:transform}
+.mtn-3{bottom:calc(var(--h) * -.14);fill:#b0475a;opacity:.85}
+.mtn-2{bottom:calc(var(--h) * -.26);fill:#6e2c55}
+.mtn-1{bottom:calc(var(--h) * -.4);fill:#2a1638}
+.cta-inner{position:relative;z-index:2;max-width:900px;margin-top:-12vh}
+.cta-inner>p{margin:20px auto 34px;font-size:19px;color:rgba(255,255,255,.88)}
+.cta-form{position:relative;display:flex;gap:8px;max-width:520px;margin:0 auto;padding:8px;border-radius:999px;background:rgba(20,10,40,.35);border-color:rgba(255,255,255,.25)}
+.cta-form input{flex:1;min-width:0;padding:0 20px;border:0;background:none;font-size:16px;outline:none}
+.cta-form input::placeholder{color:rgba(255,255,255,.6)}
+.cta-form:focus-within{box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+.cta-form .btn-primary{background:#fff;color:#2a1638;box-shadow:none}
+.paper-plane{position:absolute;right:30px;top:50%;width:26px;height:26px;margin-top:-13px;fill:#fff;stroke:#2a1638;stroke-width:1.2;stroke-linejoin:round;opacity:0;pointer-events:none}
+.cta-note{min-height:24px;margin-top:16px;font-weight:500}
+.shake{animation:shake .5s var(--ease)}
+@keyframes shake{20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.confetti{position:fixed;inset:0;z-index:120;pointer-events:none}
+.confetti i{position:absolute;width:8px;height:12px;margin:-6px 0 0 -4px;border-radius:2px}
+@media (max-width:560px){.cta-form{flex-direction:column;border-radius:24px}.cta-form input{min-height:48px}}
+
+/* ---------- Footer ---------- */
+.foot{position:relative;padding:clamp(70px,10vh,110px) var(--pad) 30px;overflow:hidden}
+.foot-cols{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:30px;max-width:1320px;margin:0 auto}
+.foot-brand img{border-radius:12px;margin-bottom:14px}
+.foot-brand p{color:var(--ink-2)}
+.foot nav{display:flex;flex-direction:column;gap:10px}
+.foot nav b{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:4px}
+.foot nav a{color:var(--ink-2);width:max-content;background:linear-gradient(var(--amber),var(--amber)) 0 100%/0 1.5px no-repeat;transition:color .3s,background-size .5s var(--ease)}
+.foot nav a:hover{color:var(--ink);background-size:100% 1.5px}
+.socials{display:flex;gap:10px;align-items:flex-start}
+.socials a{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid var(--glass-line);overflow:hidden;transition:transform .45s var(--ease),border-color .3s}
+.socials a::before{content:"";position:absolute;inset:0;background:var(--sunrise);transform:translateY(101%);transition:transform .45s var(--ease)}
+.socials a:hover{transform:translateY(-4px);border-color:transparent}
+.socials a:hover::before{transform:translateY(0)}
+.socials svg{position:relative;width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
+.socials a:hover svg{stroke:#1b0f05}
+.wordmark{display:flex;justify-content:center;margin:clamp(40px,8vh,90px) 0 0;font-family:var(--display);font-weight:700;font-size:clamp(80px,22vw,360px);line-height:.85;letter-spacing:-.05em;overflow:hidden;color:#fff;
+  -webkit-mask-image:linear-gradient(180deg,#000 10%,rgba(0,0,0,.06) 96%);mask-image:linear-gradient(180deg,#000 10%,rgba(0,0,0,.06) 96%)}
+.wordmark span{display:inline-block;will-change:transform}
+.copy{margin-top:24px;text-align:center;color:var(--ink-3);font-size:14px}
+@media (max-width:860px){.foot-cols{grid-template-columns:1fr 1fr}.foot-brand{grid-column:1/-1}}

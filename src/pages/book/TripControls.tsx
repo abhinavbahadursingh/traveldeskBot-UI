@@ -82,7 +82,7 @@ export function TripControls({ trip, onTrip, parsedDepart, disabled }: Props) {
               value={depart}
               min={today}
               describedBy="bk-trip-depart-hint"
-              onChange={(v) => set({ depart: v, departAuto: false })}
+              onChange={(v) => set({ depart: v, departAuto: false, departReplaced: undefined })}
               disabled={disabled}
             />
             <small id="bk-trip-depart-hint" className="bk-hint">

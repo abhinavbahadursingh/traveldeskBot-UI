@@ -67,6 +67,7 @@ export function ResultsPanel({ search, error, pick, onPick, locked, left, onRelo
           <p>
             {ok ? 'All prices are final, with taxes and fees included.'
               : running ? (isRound ? COMPARING_TEXT : 'Live fares from LetsFG. This usually takes 1–3 minutes.')
+              : search ? 'Change your trip if needed and press Find flights again.'
               : 'Describe your trip above and press Find flights.'}
           </p>
         </div>

@@ -10,15 +10,16 @@ export interface StatusMeta {
   step: number | null;
 }
 
+// fg goes through a CSS variable so the dark theme (dark.css) can lighten the text.
 const C = {
-  sky:    { fg: '#0B5C73', bg: 'rgba(56,189,248,.18)',  dot: '#0EA5E9' },
-  blue:   { fg: '#1E40AF', bg: 'rgba(59,130,246,.15)',  dot: '#3B82F6' },
-  violet: { fg: '#5B21B6', bg: 'rgba(139,92,246,.15)',  dot: '#8B5CF6' },
-  amber:  { fg: '#854D0E', bg: 'rgba(245,158,11,.2)',   dot: '#F59E0B' },
-  orange: { fg: '#9A3412', bg: 'rgba(251,146,60,.18)',  dot: '#C2410C' },
-  green:  { fg: '#166534', bg: 'rgba(34,197,94,.16)',   dot: '#22C55E' },
-  grey:   { fg: '#475569', bg: 'rgba(100,116,139,.14)', dot: '#94A3B8' },
-  rose:   { fg: '#9F1239', bg: 'rgba(244,63,94,.13)',   dot: '#F43F5E' },
+  sky:    { fg: 'var(--st-sky, #0B5C73)', bg: 'rgba(56,189,248,.18)',  dot: '#0EA5E9' },
+  blue:   { fg: 'var(--st-blue, #1E40AF)', bg: 'rgba(59,130,246,.15)',  dot: '#3B82F6' },
+  violet: { fg: 'var(--st-violet, #5B21B6)', bg: 'rgba(139,92,246,.15)',  dot: '#8B5CF6' },
+  amber:  { fg: 'var(--st-amber, #854D0E)', bg: 'rgba(245,158,11,.2)',   dot: '#F59E0B' },
+  orange: { fg: 'var(--st-orange, #9A3412)', bg: 'rgba(251,146,60,.18)',  dot: '#C2410C' },
+  green:  { fg: 'var(--st-green, #166534)', bg: 'rgba(34,197,94,.16)',   dot: '#22C55E' },
+  grey:   { fg: 'var(--st-grey, #475569)', bg: 'rgba(100,116,139,.14)', dot: '#94A3B8' },
+  rose:   { fg: 'var(--st-rose, #9F1239)', bg: 'rgba(244,63,94,.13)',   dot: '#F43F5E' },
 };
 
 export const S: Record<string, StatusMeta> = {

@@ -1,6 +1,7 @@
 // One way / round trip on the /book page: the form's state, what is sent to the
 // search API (traveldesk-bot web/server.py _trip_fields), and the summary line.
-// Dates are ISO yyyy-mm-dd calendar days; no time zone maths.
+// Dates are ISO yyyy-mm-dd calendar days; no time zone maths. "Today" is the day in
+// Asia/Kolkata (todayIso), as the bot reads dates, whatever the browser's zone.
 
 export type TripType = 'one_way' | 'round_trip' | 'multi_city';
 export type TimePref = 'any' | 'morning' | 'afternoon' | 'evening';
@@ -26,6 +27,7 @@ export interface TripState {
   departAuto: boolean; // depart was read from the request text, not typed: the text still decides
   ret: string; // '' = not set
   retDays: number | null; // a chip pressed while the departure date is unknown
+  departReplaced?: string; // a typed departure the request's own date replaced (shown in a note)
   timePref: TimePref;
   hotel: boolean;
 }
@@ -58,10 +60,15 @@ export function nights(depart: string, ret: string): number | null {
   return a && b ? Math.round((b.getTime() - a.getTime()) / 86400000) : null;
 }
 
-/** Today in the browser's calendar, as yyyy-mm-dd (for the date pickers' min). */
+/** The travel desk's time zone: the bot's trip.today() is the day here too. */
+export const DESK_TZ = 'Asia/Kolkata';
+
+/** Today in Asia/Kolkata as yyyy-mm-dd (relative dates, the date pickers' min). Not the
+ *  browser's zone: at 00:30 IST a browser on UTC still says yesterday. */
 export function todayIso(now = new Date()): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: DESK_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const get = (type: string) => parts.find((x) => x.type === type)!.value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
 /** The departure the form works from: its own field, else what the last search read from the text. */
@@ -150,10 +157,18 @@ export function fromSearch(
   return { ...t, ...depart, type: s.trip_type, ret: s.return_date || '', retDays: null, timePref: (s.return_time_pref || 'any') as TimePref };
 }
 
-/** The request text changed: a departure the traveller didn't type follows it. */
+/** The request text changed. A date in the request wins over the departure field, even
+ *  one typed or picked earlier (that one is kept in departReplaced for the note, and comes
+ *  back if the request stops naming a day). A request without a date leaves a typed
+ *  departure alone. A departure picked after typing is sent as the page's choice
+ *  (toPayload) until the request changes again. */
 export function withTextDepart(t: TripState, text: string, today = todayIso()): TripState {
-  if (t.depart && !t.departAuto) return t;
   const depart = departFromText(text, today);
+  if (t.depart && !t.departAuto) {
+    if (!depart || depart === t.depart) return t;
+    return { ...t, depart, departAuto: true, departReplaced: t.depart };
+  }
+  if (!depart && t.departReplaced) return { ...t, depart: t.departReplaced, departAuto: false, departReplaced: undefined };
   return depart === t.depart ? t : { ...t, depart, departAuto: !!depart };
 }
 
@@ -226,6 +241,8 @@ const MONTHS: Record<string, number> = {
   jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,
 };
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+// Whole day names only ("mon", "monday"; not "monsoon").
+const DAY_RE = '(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)';
 const MON_RE = '(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*';
 
 /** The next yyyy-mm-dd on or after `today` with this day and month (this year or next). */
@@ -239,9 +256,13 @@ function nextOn(day: number, month: number, today: string, year?: number): strin
 }
 
 /** The departure a request names, or '': "12 Dec", "Dec 12", "12/12/2026", "12/12",
- *  "today", "tomorrow" (tmrw…), "next day", "day after tomorrow", "Friday" / "next Friday"
- *  (both the coming Friday, as the bot reads "back next Friday"). Words after
- *  "back" / "return" are the return, not the departure. */
+ *  "today", "tomorrow" (tmrw…), "next day", "day after tomorrow".
+ *  Weekdays (the bot's rule too, traveldesk-bot booking/trip.py parse_depart):
+ *  "Friday", "this Friday" and "next Friday" all mean the next Friday after today
+ *  (said on Thu 3 Dec: Fri 4 Dec; said on a Friday: a week later). "Friday next week" /
+ *  "next week Friday" is the Friday of the following Mon–Sun week (Thu 3 Dec → 11 Dec).
+ *  "next week" alone names no day: '' (the search reads it).
+ *  Words after "back" / "return" are the return, not the departure. */
 export function departFromText(text: string, today = todayIso()): string {
   const t = (text || '').toLowerCase().split(/\b(?:back|return(?:ing)?|coming back)\b/)[0];
   let m: RegExpExecArray | null;
@@ -258,9 +279,15 @@ export function departFromText(text: string, today = todayIso()): string {
   if (new RegExp(`\\bday after ${TOMORROW}\\b`).test(t)) return addDays(today, 2);
   if (new RegExp(`\\b${TOMORROW}\\b`).test(t) || /\b(?:the\s+)?next\s*day\b/.test(t)) return addDays(today, 1);
   if (/\btoday\b|\btonight\b/.test(t)) return today;
-  if ((m = /\b(?:next\s+)?(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/.exec(t))) {
-    const want = WEEKDAYS.indexOf(m[1]);
-    const now = parse(today)!.getUTCDay();
+  const now = parse(today)!.getUTCDay();
+  const nextWeek = new RegExp(`\\bnext\\s+week\\s+(?:on\\s+)?${DAY_RE}\\b|\\b${DAY_RE}\\s+(?:of\\s+)?next\\s+week\\b`).exec(t);
+  if (nextWeek) {
+    const want = WEEKDAYS.indexOf((nextWeek[1] || nextWeek[2]).slice(0, 3));
+    const monday = addDays(today, ((8 - now) % 7) || 7); // the next week's Monday
+    return addDays(monday, (want + 6) % 7);
+  }
+  if ((m = new RegExp(`\\b(?:(?:next|this|coming|on)\\s+)?${DAY_RE}\\b`).exec(t))) {
+    const want = WEEKDAYS.indexOf(m[1].slice(0, 3));
     const ahead = (want - now + 7) % 7 || 7; // "Friday" on a Friday = next week's
     return addDays(today, ahead);
   }
