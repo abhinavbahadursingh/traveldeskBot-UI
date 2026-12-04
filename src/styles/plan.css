@@ -1,0 +1,283 @@
+/* Plan a trip (/plan). Structure only: every colour, shadow, radius, easing and animation
+   below is an existing token, glass variable or keyframe from global.css / book.css. */
+
+/* ---- voice stages (idle, listening, clarify, planning) ---- */
+.pl-stage{display:flex;flex-direction:column;align-items:center;text-align:center;gap:24px;padding:48px 0 24px}
+.pl-voice{padding-top:72px;min-height:calc(60vh / var(--bk-zoom))}
+.pl-hero{display:flex;flex-direction:column;align-items:center;gap:8px}
+.pl-hero h1{font-size:clamp(36px,calc(4vw / var(--bk-zoom)),56px);letter-spacing:-.035em;line-height:1.02;font-weight:700}
+.pl-hero .bk-greet{max-width:560px}
+.pl-hint{font-size:14px;color:var(--muted)}
+.pl-center{justify-content:center}
+.pl-note{margin:0;max-width:760px}
+.pl-examples{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pl-examples .bk-chips{justify-content:center;margin:6px 0 0}
+.pl-next{padding:14px 18px;text-align:left}
+.pl-next .bk-up{padding:0;border:0;gap:14px}
+.pl-next .bk-link{margin-left:12px}
+
+/* the big round mic: the primary button's look, round, in the site blue */
+.pl-mic{width:112px;height:112px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--blue);
+  background-image:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 50%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.25),0 12px 26px -12px rgba(37,99,235,.7);
+  transition:transform .2s var(--ease-out),box-shadow .25s}
+:where(.bk-page,.bk-modal) .pl-mic{background-color:var(--blue);color:#fff}
+.pl-mic:hover{transform:translateY(-1px)}
+.pl-mic:active{transform:scale(.96);transition-duration:.08s}
+.pl-mic.on{animation:ping 1.8s ease-out infinite}
+.pl-mic.sm{width:80px;height:80px}
+
+/* waveform: bar heights follow the microphone (useMicLevels) */
+
+.pl-said{font-size:28px;font-weight:600;letter-spacing:-.015em;line-height:1.35;max-width:760px;color:var(--ink)}
+.pl-said.sm{font-size:20px}
+.pl-request{max-width:640px}
+
+/* planning checklist: the trip summary's checks, with a spinner on the step in progress */
+.pl-steps{min-width:min(380px,100%);text-align:left;padding:14px 22px}
+.pl-steps .bk-checks{list-style:none;margin:0;padding:0;gap:14px}
+.pl-steps .bk-ck{min-height:28px}
+.pl-steps .bk-spin{width:20px;height:20px}
+.bk-ck.pl-wait{color:var(--muted);animation:none}
+.bk-ck.pl-wait i{background:#f1f4f9;animation:none}
+
+/* ---- composer: the Book page's search box with a mic and a send button ---- */
+.pl-composer{width:100%;max-width:760px;padding:6px}
+.pl-composer .bk-search-row{padding:2px 2px 2px 16px;gap:8px}
+.pl-composer.sm{max-width:none;flex-basis:100%;padding:4px}
+.pl-composer.sm .bk-search-row input{font-size:16px;padding:8px 0}
+:where(.bk-page) .pl-micbtn{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center;color:var(--ink-2);background:#f1f4f9;box-shadow:var(--glass-edge);transition:transform .2s var(--ease-out),color .2s,background-color .2s}
+.pl-micbtn:hover:not(:disabled){color:var(--blue);background:var(--blue-soft)}
+.pl-micbtn:active:not(:disabled){transform:scale(.96);transition-duration:.08s}
+.pl-micbtn:disabled{opacity:.45;cursor:not-allowed}
+/* listening: red, pulsing; the words being heard fill the text box */
+:where(.bk-page) .pl-micbtn.on,.pl-m .pl-micbtn.on{color:#fff;background:var(--rose);animation:pingR 1.4s ease-out infinite}
+:where(.bk-page,.bk-modal) .pl-mic.on{background-color:var(--rose);animation:pingR 1.4s ease-out infinite}
+.pl-composer.listening input{color:var(--ink-2);font-style:italic}
+/* voice unavailable here (Firefox, some Safari, plain http): an info mark with the reason as its tooltip */
+:where(.bk-page) .pl-micbtn.off{color:var(--muted);background:transparent;box-shadow:none;cursor:help}
+@media (prefers-reduced-motion:reduce){.pl-micbtn.on,.pl-mic.on{animation:none}}
+
+/* voice settings row */
+.pl-vset{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;font-size:13px;color:var(--muted)}
+.pl-vset select{font:inherit;color:var(--ink-2);background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:var(--r-sm);padding:5px 8px}
+.pl-vset-check{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.pl-refine .pl-vset{justify-content:flex-start;margin-top:8px}
+:where(.bk-page) button.bk-chip.pl-vset-spk[aria-pressed="false"]{color:var(--muted)}
+
+/* confirm before booking a spoken plan */
+.pl-confirm{display:flex;align-items:center;gap:14px;margin-bottom:16px;border:1px solid var(--amber);background:var(--amber-soft)}
+.pl-confirm-text{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0;text-align:left}
+.pl-confirm-text b{font-size:17px}
+.pl-confirm-text small{color:var(--ink-2)}
+.pl-confirm-actions{display:flex;gap:8px;flex:none}
+@media (max-width:767px){.pl-confirm{flex-wrap:wrap}.pl-confirm-actions{width:100%;justify-content:flex-end}}
+:where(.bk-page,.bk-modal) .bk-primary.pl-send{width:44px;height:44px;padding:0;justify-content:center;flex:none;border-radius:12px}
+.pl-m .pl-micbtn{border-radius:50%;color:#fff;background:var(--blue)}
+
+/* ---- plan view ---- */
+.pl-plan{display:flex;flex-direction:column;gap:24px;margin-top:24px}
+.pl-grid{grid-template-columns:minmax(0,1fr) 400px}
+.pl-summary-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px}
+.pl-summary h1{font-size:clamp(32px,calc(3.2vw / var(--bk-zoom)),44px);letter-spacing:-.03em;line-height:1.1;font-weight:700;margin-top:6px}
+.pl-summary .bk-greet{margin-top:6px}
+.pl-budget{display:flex;flex-direction:column;gap:6px;min-width:260px}
+.pl-budget .bk-bar{margin:0}
+.pl-budget .bk-bar i.over{background:var(--rose)}
+.pl-budget-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.pl-total{font-size:32.5px;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl-total.sm{font-size:21.5px}
+.pl-of{font-size:13px;color:var(--muted)}
+.pl-left{font-size:13px;font-weight:500;color:var(--green)}
+.pl-left.over{color:var(--rose)}
+
+/* What I understood: solid = you said it, dashed = assumed */
+.pl-facts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;padding-top:14px;border-top:1px dashed var(--line)}
+.pl-facts-h{font-size:13px;font-weight:600;color:var(--ink-2);margin-right:4px}
+:where(.bk-page) button.bk-chip.pl-fact{padding:5px 12px;font-size:13px;animation:popBook .4s var(--spring) backwards}
+:where(.bk-page) button.bk-chip.pl-fact.said{color:var(--blue);background:var(--glass-sheen),rgba(238,243,255,.85);border:1px solid #c7d2fe}
+:where(.bk-page) button.bk-chip.pl-fact.assumed{color:var(--ink-2);background:rgba(255,255,255,.6);border:1px dashed #94a3b8;box-shadow:none}
+.pl-facts .pl-fact:nth-child(3){animation-delay:.04s}.pl-facts .pl-fact:nth-child(4){animation-delay:.08s}
+.pl-facts .pl-fact:nth-child(5){animation-delay:.12s}.pl-facts .pl-fact:nth-child(n+6){animation-delay:.16s}
+.pl-legend{display:inline-flex;gap:12px;margin-left:auto;font-size:12px;color:var(--muted)}
+.pl-legend>span{display:inline-flex;align-items:center;gap:6px}
+.pl-legend i{width:10px;height:10px;border-radius:50%}
+.pl-legend i.said{background:var(--blue-soft);border:1px solid #c7d2fe}
+.pl-legend i.assumed{background:#fff;border:1px dashed #94a3b8}
+
+/* day by day: timeline beside the map */
+.pl-days .bk-panel-h{align-items:center;flex-wrap:wrap}
+.pl-tabs{margin:0}
+.pl-tabs button[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:var(--glass-edge),0 1px 3px rgba(0,0,0,.08)}
+.pl-tabs.full{display:flex;width:100%}
+.pl-tabs.full button{flex:1;min-height:44px}
+.pl-days-body{display:flex;flex-wrap:wrap;gap:20px;align-items:stretch}
+.pl-tl{flex:1 1 300px;min-width:0;display:flex;flex-direction:column}
+.pl-tl ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.pl-tl-item{animation:slideUp .35s var(--ease-out) backwards}
+.pl-tl-item:nth-child(2){animation-delay:.05s}.pl-tl-item:nth-child(3){animation-delay:.1s}.pl-tl-item:nth-child(n+4){animation-delay:.15s}
+:where(.bk-page) .pl-row{width:100%;display:grid;grid-template-columns:56px 28px minmax(0,1fr);gap:12px;align-items:start;padding:10px 8px;border-radius:10px;text-align:left;min-height:44px;transition:background .2s}
+button.pl-row:hover{background:rgba(255,255,255,.6)}
+:where(.bk-page) .pl-row.on{background:var(--blue-soft)}
+.pl-time{font-size:14px;font-weight:600;color:var(--ink-2);padding-top:5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl-kind{width:28px;height:28px;border-radius:8px;display:grid;place-items:center}
+.pl-kind.flight{background:var(--blue-soft);color:var(--blue)}
+.pl-kind.stay{background:var(--amber-soft);color:var(--amber)}
+.pl-kind.place{background:var(--green-soft);color:var(--green)}
+.pl-what{display:flex;flex-direction:column;gap:2px;min-width:0;padding-top:3px}
+.pl-what b{font-size:15px;font-weight:600}
+.pl-what small{font-size:13px;color:var(--muted)}
+.pl-what .bk-you{margin-left:8px}
+.pl-more{align-self:flex-start;margin:6px 8px 0;min-height:44px}
+.pl-tl.compact .pl-row{grid-template-columns:44px 24px minmax(0,1fr);gap:10px;padding:10px 0;border-radius:0;border-bottom:1px solid var(--line)}
+.pl-tl.compact .pl-tl-item:last-child .pl-row{border-bottom:0}
+.pl-tl.compact .pl-kind{width:24px;height:24px}
+
+/* the map: the route dialog's map box; Leaflet needs the page zoom undone */
+.pl-map{flex:1 1 280px;min-height:340px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.95);background:#e8eef5;
+  box-shadow:var(--glass-edge),0 0 0 1px rgba(15,23,42,.05);z-index:0;zoom:calc(1 / var(--bk-zoom))}
+.pl-map .leaflet-tile-pane{filter:saturate(.75) brightness(1.03)}
+.pl-pin{display:grid;place-items:center;border-radius:50%;border:2px solid #fff;background:var(--muted);color:#fff;font:700 11px/1 Inter,ui-sans-serif,system-ui,sans-serif;
+  box-shadow:0 1px 4px rgba(15,23,42,.45);transition:background .2s}
+.pl-pin.on{background:var(--blue);font-size:12px;animation:check .4s var(--spring)}
+
+/* flights + stay */
+.pl-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.pl-card{display:flex;flex-direction:column;gap:12px}
+.pl-card h2{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.pl-card-h{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pl-card-h .bk-link{min-height:32px}
+.pl-label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pl-line{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:16px}
+.pl-price{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl-sub{font-size:13px;color:var(--muted)}
+.pl-hold{margin:0;align-items:flex-start;color:var(--blue)}
+.pl-hold span{display:flex;flex-direction:column;gap:2px}
+.pl-hold b{font-size:13px}
+.pl-hold small{font-size:12.5px;color:var(--ink-2)}
+.pl-drop{margin:0;display:flex;flex-direction:column;gap:8px}
+.pl-drop-acts{display:flex;gap:8px;flex-wrap:wrap}
+:where(.bk-page) .pl-drop-acts .bk-ghost{min-height:36px}
+.pl-alts{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+:where(.bk-page) .pl-alt{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;text-align:left;min-height:44px;
+  border:1px solid rgba(255,255,255,.95);background:var(--glass-sheen),rgba(255,255,255,.45);box-shadow:var(--glass-edge),0 0 0 1px rgba(15,23,42,.05);
+  transition:transform .2s var(--ease-out),background .2s}
+.pl-alt:hover:not(:disabled){transform:translateY(-1px);background:var(--glass-sheen),rgba(255,255,255,.85)}
+.pl-alt:active:not(:disabled){transform:scale(.985);transition-duration:.08s}
+.pl-alt span{display:flex;flex-direction:column;gap:2px}
+.pl-alt b{font-size:14px}
+.pl-alt small{font-size:12.5px;color:var(--muted)}
+
+/* side column */
+.pl-wx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pl-wx-day{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;border-radius:12px;background:rgba(255,255,255,.55);box-shadow:var(--glass-edge);transition:background .25s}
+.pl-wx-day.on{background:var(--amber-soft)}
+.pl-wx-day small{font-size:12px;font-weight:600;color:var(--muted)}
+.pl-wx-day b{font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl-wx-day b span{font-weight:500;color:var(--muted)}
+.pl-sky{color:var(--amber)}
+.pl-tip{font-size:13.5px;color:var(--ink-2);line-height:1.5}
+.pl-places{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.pl-place{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.pl-place:first-child{border-top:0;padding-top:0}
+.pl-place img,.pl-photo{width:72px;height:56px;flex:none;border-radius:10px;object-fit:cover;background:#f1f4f9}
+.pl-photo{display:grid;place-items:center;color:var(--muted)}
+.pl-place .pl-what{flex:1}
+.pl-place .pl-what b{font-size:14px}
+.pl-place .pl-what small{font-size:12.5px}
+.pl-tips{margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:var(--ink-2);line-height:1.5}
+
+/* sticky refine bar */
+.pl-refine{position:sticky;bottom:16px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 16px 14px 20px;
+  box-shadow:var(--glass-edge),0 0 0 1px rgba(15,23,42,.04),0 18px 44px -16px rgba(15,23,42,.35)}
+.pl-reply{display:flex;align-items:center;gap:12px;flex:1 1 320px;min-width:0;font-size:14.5px}
+.pl-reply-ic{width:32px;height:32px;border-radius:9px;flex:none}
+.pl-reply .bk-spin{display:inline-block;vertical-align:-2px;margin-right:4px}
+.pl-refine-chips{margin:0}
+:where(.bk-page) .pl-refine-chips button.bk-chip,:where(.bk-page) .pl-sheet-chips button.bk-chip{min-height:40px;white-space:nowrap}
+
+/* nav: the signed-in traveller, shown (switching happens on Book a trip) */
+.pl-page .bk-user{padding-right:12px}
+.pl-page .bk-nav-right .bk-chip{min-height:40px}
+
+/* ---- phone (<768px) ---- */
+.pl-m{display:flex;flex-direction:column;gap:14px;padding-bottom:320px}
+.pl-m-head{display:flex;flex-direction:column;gap:12px;padding:16px}
+.pl-m-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pl-m-row.end{align-items:flex-end}
+.pl-m-row h1{font-size:28px;font-weight:700;letter-spacing:-.03em}
+.pl-m-spacer{width:40px}
+:where(.bk-page) .pl-m .bk-iconbtn{width:44px;height:44px}
+.pl-m-total{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap}
+.pl-m-wx{display:flex;gap:8px}
+.pl-m-wxpill{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:36px;border-radius:10px;background:var(--amber-soft);font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.pl-m-tl{padding:4px 16px}
+.pl-m-both{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px}
+.pl-m-both>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pl-m-both b{font-size:14.5px}
+.pl-m-both .bk-link{min-height:44px;display:inline-flex;align-items:center}
+.pl-m-details{display:flex;flex-direction:column;gap:14px}
+.pl-sheet{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;flex-direction:column;gap:12px;padding:14px 16px calc(20px + env(safe-area-inset-bottom));
+  border-radius:24px 24px 0 0;border:1px solid rgba(255,255,255,.85);border-bottom:0;
+  background:var(--glass-streak),var(--glass-sheen),rgba(255,255,255,.72);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);
+  box-shadow:var(--glass-edge),0 -12px 36px -16px rgba(15,23,42,.3);animation:slideUp .35s var(--ease-out) backwards}
+.pl-sheet-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.pl-sheet-chips::-webkit-scrollbar{display:none}
+.pl-m-note{margin:0;font-size:13.5px}
+.pl-m-note .bk-spin{margin-right:2px}
+.pl-sheet .pl-composer{padding:3px}
+
+/* keeps the side column beside the plan longer than the Book page's grid does */
+@media (max-width:1350px){.pl-grid{grid-template-columns:minmax(0,1fr) 340px}}
+@media (max-width:990px){.pl-grid{grid-template-columns:1fr}}
+@media (max-width:767px){
+  .pl-stage{padding-top:28px;gap:18px}
+  .pl-voice{padding-top:40px}
+  .pl-said{font-size:22px}
+  .pl-mic{width:96px;height:96px}
+  .pl-composer .bk-search-row input{font-size:16px}
+}
+
+/* Hold, booking progress, step errors (existing tokens only) */
+.pl-hold-btn{align-self:flex-start;display:inline-flex;gap:6px;align-items:center;min-height:44px}
+.pl-booking{list-style:none;margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--blue-soft);display:grid;gap:8px}
+.pl-booking li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;font-size:14px}
+.pl-booking b{min-width:44px}
+.pl-booking span{color:var(--ink-2)}
+.pl-errors{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px}
+
+/* ---- questions before planning (TripQuestions) ---- */
+.pl-modes{margin:0 auto}
+.pl-q{width:100%;max-width:760px;display:flex;flex-direction:column;gap:14px;text-align:left}
+.pl-q h2{font-size:24px;letter-spacing:-.02em;line-height:1.2;outline:none}
+.pl-q-progress{display:flex;flex-direction:column;gap:6px}
+.pl-q-body{display:flex;flex-direction:column;gap:14px}
+.pl-q-opts{display:flex;flex-wrap:wrap;gap:8px}
+:where(.bk-page) button.bk-chip.pl-q-opt{padding:10px 16px;font-size:15px;flex-direction:column;align-items:flex-start;gap:1px;min-height:44px}
+.pl-q-opt small{font-size:12px;font-weight:400;color:var(--muted)}
+:where(.bk-page) button.bk-chip.pl-q-opt.on small{color:rgba(255,255,255,.75)}
+:where(.bk-page) button.bk-chip.pl-q-more{flex-direction:row;align-items:center;gap:6px;border-style:dashed}
+.pl-q-other{display:flex;gap:8px;max-width:420px}
+.pl-q-other input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 13px;border:1px solid var(--line);border-radius:var(--r-sm);background:#fff;color:var(--ink)}
+.pl-q-other input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(37,99,235,.15)}
+.pl-q-sub{display:flex;flex-direction:column;gap:8px}
+.pl-q-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pl-q-gap{flex:1}
+.pl-q-review{display:flex;flex-direction:column;gap:14px}
+.pl-q-summary{display:flex;flex-wrap:wrap;gap:8px}
+.pl-q-review .bk-primary{display:inline-flex;align-items:center;gap:8px}
+@media (max-width:767px){.pl-q h2{font-size:20px}:where(.bk-page) button.bk-chip.pl-q-opt{flex:1 1 calc(50% - 8px)}}
+
+/* v2: heads-up, cost table, a day's weather backup, further questions */
+.pl-heads { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--warn-bg, #fff6e5); }
+.pl-heads ul { margin: 6px 0 0; padding-left: 18px; }
+.pl-heads li + li { margin-top: 4px; }
+.pl-costs { width: 100%; border-collapse: collapse; font-size: 0.92em; }
+.pl-costs th, .pl-costs td { padding: 6px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line, #eee); }
+.pl-costs td { text-align: right; white-space: nowrap; padding-left: 8px; }
+.pl-costs th small { display: block; font-weight: 400; opacity: 0.7; }
+.pl-costs tfoot th, .pl-costs tfoot td { border-bottom: 0; font-weight: 600; }
+.pl-sources { margin-top: 8px; font-size: 0.85em; opacity: 0.8; }
+.pl-sources li { word-break: break-all; }
+.pl-backup { margin: 8px 0 0; font-size: 0.9em; opacity: 0.85; }
+.pl-said-more { margin-top: 4px; }
