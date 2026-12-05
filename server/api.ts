@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { Connect } from 'vite';
 import { CANCELLABLE } from '../src/lib/status';
+import { fxApiBase, readBotEnv } from './botEnv';
 
 const DB_PATH = path.resolve(process.env.TRAVELDESK_DB || '../traveldesk-bot/traveldesk.db');
 
@@ -26,9 +27,10 @@ const CANCELLED_BY: Record<string, string> = {
 };
 
 // USD → INR for AI cost in rupees: the ECB reference rate for the day of each call
-// (Frankfurter, free, no key; published once per working day). Falls back to a fixed
-// rate (USD_INR_RATE, default 88) only when the rate service can't be reached.
-const FX_URL = process.env.FX_URL || 'https://api.frankfurter.dev/v1/';
+// (Frankfurter, free, no key; published once per working day). The API address is
+// FX_API_BASE, shared with the bot's ops ledger through traveldesk-bot's .env (server/botEnv.ts).
+// Falls back to a fixed rate (USD_INR_RATE, default 88) only when the rate service can't be reached.
+const FX_URL = fxApiBase(readBotEnv(DB_PATH));
 const FIXED_USD_INR = Number(process.env.USD_INR_RATE) > 0 ? Number(process.env.USD_INR_RATE) : 88;
 const FX_RECENT_TTL_MS = 6 * 60 * 60 * 1000; // today's / yesterday's rate may still be published
 

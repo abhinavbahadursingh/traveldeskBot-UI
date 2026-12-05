@@ -10,6 +10,18 @@
 
 The first time, install the landing page's packages with `npm --prefix landing install`.
 
+## Settings
+
+The dev and preview servers (`server/`, `vite.config.ts`) read these from the environment:
+
+| Variable | Default | What |
+| --- | --- | --- |
+| `TRAVELDESK_DB` | `../traveldesk-bot/traveldesk.db` | The bot's database. Its `.env` is read from the same folder. |
+| `TRAVELDESK_HOME` | the database's folder | Where traveldesk-bot's `.env` is, if not next to the database |
+| `TRAVELDESK_WEB_URL` | `http://127.0.0.1:8787` | The bot's web service (`python -m traveldesk.web`), for `/book`, `/plan`, `/admin`, `/ids`, `/verification` |
+| `FX_API_BASE` | `https://api.frankfurter.dev/v1` | Exchange-rate API for AI cost in rupees. **Set it in traveldesk-bot's `.env`**: the bot's ops ledger uses the same setting. Set here, it overrides that (`FX_URL` still works too). |
+| `USD_INR_RATE` | `88` | Fixed USD→INR rate used only when the exchange-rate API can't be reached |
+
 ## Motion
 
 The app borrows the landing page's motion:
