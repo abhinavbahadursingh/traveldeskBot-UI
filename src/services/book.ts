@@ -221,6 +221,19 @@ export async function signOut(): Promise<void> {
 
 export const getTravellers = () => call<Traveller[]>('GET', '/api/book/travellers');
 
+/** Limits set on the web service: `group_max` is GROUP_MAX in traveldesk-bot's .env,
+ *  the most travellers one group booking may cover (the same limit as Slack's). */
+export interface Limits { group_max: number }
+let limits: Promise<Limits> | null = null;
+/** Asked once per page load; asked again after a failure. */
+export function getLimits(): Promise<Limits> {
+  if (!limits) {
+    limits = call<Limits>('GET', '/api/book/limits');
+    limits.catch(() => { limits = null; });
+  }
+  return limits;
+}
+
 /** `trip`: the page's One-way / Round trip options; fields set there win over the text.
  *  `hotel`: record hotel nights for the round trip (not booked). */
 export const startSearch = (user: string, text: string, trip?: TripPayload, hotel = false) =>
