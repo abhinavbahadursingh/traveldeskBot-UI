@@ -383,3 +383,7 @@ button.pl-row:hover{background:rgba(255,255,255,.6)}
 /* chat (refine bar): a little more room around and inside it */
 .pl-plan .pl-refine{margin-top:12px;padding:18px 22px 18px 24px;gap:14px 18px}
 .pl-plan .pl-refine .pl-composer{margin-top:2px}
+
+/* Plan page: the note above the box when a package filled it */
+.pl-pkg-note{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-2);background:var(--blue-soft);border-radius:12px;padding:10px 14px;margin:18px auto 0;max-width:760px}
+.pl-pkg-note a{color:var(--blue)}

@@ -6,6 +6,7 @@ import { ScrollFlight } from './components/ScrollFlight';
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Book = lazy(() => import('./pages/Book'));
 const Plan = lazy(() => import('./pages/Plan'));
+const Packages = lazy(() => import('./pages/Packages'));
 const Gst = lazy(() => import('./pages/Gst'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Ids = lazy(() => import('./pages/Ids'));
@@ -22,6 +23,7 @@ function AnimatedRoutes() {
           <Route path="/book" element={<Book />} />
           <Route path="/plan" element={<Plan />} />
           <Route path="/plan/:tripId" element={<Plan />} />
+          <Route path="/packages" element={<Packages />} />
           <Route path="/gst" element={<Gst />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/ids" element={<Ids />} />

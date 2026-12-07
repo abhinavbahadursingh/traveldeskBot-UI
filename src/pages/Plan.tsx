@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import * as bookings from '../services/bookings';
 import { getTravellers, getUserSession, setSignInHandler, type Traveller, type UserSession } from '../services/book';
+import { getPackage } from '../services/packages';
 import { PlanError, understandTrip, type InputMode, type Plan as PlanData, type PlanFact, type PlanFlight } from '../services/plan';
 import { answersFromHeard } from '../lib/tripQuestions';
 import { tripData, type UpcomingTrip } from '../lib/tripData';
@@ -14,6 +15,7 @@ import { useSpeech } from '../lib/useSpeech';
 import { usePlan } from '../lib/usePlan';
 import { VOICE_ERROR_TEXT, type VoiceErrorCode } from '../voice/voiceInput';
 import { loadVoiceSettings, saveVoiceSettings, type VoiceSettings } from '../voice/settings';
+import { Icon } from '../components/ui/Icon';
 import { BookNav } from './book/BookNav';
 import { SignInDialog } from './book/SignInDialog';
 import { Clarify, Idle, Planning, type VoiceUi } from './plan/VoiceStage';
@@ -135,12 +137,39 @@ export default function Plan() {
 
   useEffect(() => { document.title = 'Wayvik — Plan a trip'; }, []);
 
+  // /plan?package=<slug> ("Plan this trip" on /packages or a destination page): the package's
+  // request goes in the box, ready to send. Nothing else changes: the traveller adds where
+  // from and when, then the usual read → questions → plan → lock → cart → checkout runs.
+  // Coming from a package, the remembered trip is not reopened on this visit.
+  const fromPackage = useRef(routeTrip ? null : new URLSearchParams(window.location.search).get('package'));
+  const [pkgNote, setPkgNote] = useState<{ title: string; destinationSlug: string } | null>(null);
+  useEffect(() => {
+    const slug = fromPackage.current;
+    if (!slug) return;
+    const ctl = new AbortController();
+    getPackage(slug, ctl.signal).then(
+      (p) => {
+        setHeardStart(null);
+        setDraft(p.planText);
+        setPkgNote({ title: p.title, destinationSlug: p.destinationSlug });
+        navigate('/plan', { replace: true });
+        startInput.current?.focus();
+      },
+      (e: Error) => {
+        if (e.name === 'AbortError') return;
+        setVoiceNote('Couldn’t open that package: ' + e.message);
+        navigate('/plan', { replace: true });
+      },
+    );
+    return () => ctl.abort();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // The trip being planned is remembered, so leaving the page (another page of the site, a reload,
   // a new tab) and coming back to /plan reopens it: the service keeps planning meanwhile and the
   // page picks the results up. Starting a new trip or switching traveller forgets it.
   useEffect(() => {
     // On arrival, and after signing in (a new tab starts signed out): reopen the remembered trip.
-    if (routeTrip || planner.tripId || !session) return;
+    if (routeTrip || planner.tripId || !session || fromPackage.current) return;
     const t = lastTrip?.user === session.user ? lastTrip : readLastTrip(session.user);
     if (!t) return;
     setRequest(t.request);
@@ -554,6 +583,15 @@ export default function Plan() {
           />
         )}
 
+        {stage === 'idle' && pkgNote && !heardStart && (
+          <p className="pl-pkg-note" role="status">
+            <Icon name="check" size={15} aria-hidden="true" />
+            <span>
+              Filled in from <b>{pkgNote.title}</b>. Add where you’re leaving from and when, then send.{' '}
+              <a href="/packages">Other packages</a>
+            </span>
+          </p>
+        )}
         {stage === 'idle' && (
           <Idle
             ref={startInput}

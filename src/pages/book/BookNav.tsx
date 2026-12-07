@@ -6,7 +6,7 @@ import { initials } from './people';
 import { useTheme } from '../../lib/theme';
 
 interface Props {
-  active: 'book' | 'plan' | 'bookings' | 'gst' | 'admin' | 'ids' | 'verification' | 'activity';
+  active: 'book' | 'plan' | 'packages' | 'bookings' | 'gst' | 'admin' | 'ids' | 'verification' | 'activity';
   travellers?: Traveller[];
   user?: string;
   onUser?: (id: string) => void;
@@ -58,6 +58,9 @@ export function BookNav({ active, travellers = [], user = '', onUser, waiting = 
         {active === 'plan'
           ? <a className="on" href="#top" aria-current="page"><Icon name="mic" size={15} aria-hidden="true" />Plan a trip</a>
           : <Link to="/plan"><Icon name="mic" size={15} aria-hidden="true" />Plan a trip</Link>}
+        {active === 'packages'
+          ? <a className="on" href="#top" aria-current="page">Packages</a>
+          : <Link to="/packages">Packages</Link>}
         {active === 'bookings'
           ? <a className="on" href="#top" aria-current="page">All bookings</a>
           : (

@@ -2,6 +2,7 @@
 // dev and preview servers. The app itself lives at /dashboard, /book, /plan, /gst, /admin.
 //   /                 → landing/dist/index.html
 //   /landing/x        → landing/dist/x (the landing build uses base "/landing/")
+//   /destinations/s   → landing/dist/destinations/s/index.html (pilgrimage destination pages)
 //   /?booking=<id>    → 302 to /dashboard?booking=<id> (links already posted in Slack)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,6 +49,17 @@ export const landingPage: Connect.NextHandleFunction = (req, res, next) => {
       return res.end('The landing page is not built yet. Run: npm run landing:build\nThe app is at /dashboard.');
     }
     return send(res, index, 'no-cache');
+  }
+
+  // /destinations/<slug>: the static destination pages (landing/destinations/, built with the landing site).
+  const dest = /^\/destinations\/([a-z0-9-]+)\/?$/.exec(url.pathname);
+  if (dest) {
+    const page = path.join(DIST, 'destinations', dest[1], 'index.html');
+    if (!fs.existsSync(page)) {
+      res.statusCode = 404;
+      return res.end();
+    }
+    return send(res, page, 'no-cache');
   }
 
   if (url.pathname.startsWith('/landing/')) {
