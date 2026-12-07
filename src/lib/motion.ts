@@ -12,7 +12,7 @@
 const REVEAL = [
   '.bk-panel', '.bk-stat', '.bk-fl-wrap', '.bk-wait', '.bk-up', '.bk-group li',
   ':where(.page-dash) .row', '.gst-table tbody tr', '.adm-table tbody tr',
-  '.pl-card', '.pl-tl-item', '.pl-place', '.pl-alt',
+  '.pl-card', '.pl-tl-item', '.pl-place', '.pl-alt', '.ids-card',
 ].join(',');
 const COUNT = '.bk-stat b, .gst-kpi-v, .adm-kpi b';
 const GLOW = '.bk-panel, .bk-stat, .bk-fl';

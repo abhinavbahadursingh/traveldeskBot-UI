@@ -27,7 +27,7 @@
 .bk-brand:focus-visible{outline:2px solid var(--blue);outline-offset:4px}
 .bk-logo{width:36px;height:36px;border-radius:10px;background:var(--ink);display:grid;place-items:center;color:#fff}
 .bk-tabs{display:flex;gap:4px;background:#f1f4f9;border-radius:12px;padding:4px;margin-left:12px}
-.bk-tabs a{padding:8px 14px;border-radius:9px;font-size:15px;color:var(--muted);font-weight:500;display:flex;gap:6px;align-items:center;text-decoration:none}
+.bk-tabs a{white-space:nowrap;padding:8px 14px;border-radius:9px;font-size:15px;color:var(--muted);font-weight:500;display:flex;gap:6px;align-items:center;text-decoration:none}
 .bk-tabs a:hover{color:var(--ink)}
 .bk-tabs a.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .bk-count{font-size:12px;background:var(--rose);color:#fff;border-radius:99px;padding:1px 6px;font-weight:600}
@@ -486,7 +486,9 @@ button.bk-chip:hover:not(:disabled){transform:translateY(-1px)}
 /* GST page */
 
 /* Zoomed in / narrow: nav tabs drop to their own row and scroll sideways instead of disappearing */
-@media (max-width:923px){.bk-nav{flex-wrap:wrap;row-gap:10px}.bk-tabs{order:3;flex:1 0 100%;margin-left:0;overflow-x:auto;scrollbar-width:none}
+.bk-nav-right>*{flex:none;white-space:nowrap}
+/* Ten tabs plus the Plan page's buttons need ~1480px on one line: narrower, the tabs get their own scrolling row. */
+@media (max-width:1500px){.bk-nav{flex-wrap:wrap;row-gap:10px}.bk-tabs{order:3;flex:1 0 100%;margin-left:0;overflow-x:auto;scrollbar-width:none}
   .bk-tabs::-webkit-scrollbar{display:none}.bk-tabs a{white-space:nowrap;flex:none}}
 
 /* ---- page-entrance choreography ---- */

@@ -32,6 +32,20 @@ const today = () => {
 /** A spoken or typed request, already read: what it answers is confirmed, not asked again. */
 export interface HeardStart { said: string; answers: Answers; known: QuestionId[] }
 
+const PROGRESS = 'wayvik-plan-questions';
+interface Progress { key: string; a: Answers; known: StepId[]; step: number }
+function readProgress(key: string): Progress | null {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(PROGRESS) || 'null') as Progress | null;
+    return p && p.key === key && p.a ? p : null;
+  } catch { return null; }
+}
+/** "New trip": forget answers kept from before. */
+export const forgetQuestionProgress = () => saveProgress(null);
+function saveProgress(p: Progress | null) {
+  try { if (p) sessionStorage.setItem(PROGRESS, JSON.stringify(p)); else sessionStorage.removeItem(PROGRESS); } catch { /* blocked */ }
+}
+
 interface Props {
   /** Plan with the answers, as one request sentence. */
   onPlan: (text: string) => void;
@@ -46,11 +60,19 @@ interface Props {
 /** A few questions before planning, answered by tapping: typing only for a city
  *  that isn't listed or an exact date. After a spoken request, it first shows what
  *  was heard to confirm, then asks only what the request didn't say. */
-export function TripQuestions({ onPlan, onEditText, initial = null, onStartOver }: Props) {
+export function TripQuestions({ onPlan: plan, onEditText, initial = null, onStartOver }: Props) {
   const STEPS = initial ? [HEARD_STEP, ...QUESTION_STEPS, REVIEW_STEP] : [...QUESTION_STEPS, REVIEW_STEP];
-  const [a, setA] = useState<Answers>(() => (initial ? { ...initial.answers } : { ...EMPTY_ANSWERS }));
-  const [known, setKnown] = useState<Set<StepId>>(() => new Set(initial?.known ?? []));
-  const [step, setStep] = useState(0);
+  const key = initial?.said ?? '';
+  const [saved] = useState(() => readProgress(key));
+  const [a, setA] = useState<Answers>(() => saved?.a ?? (initial ? { ...initial.answers } : { ...EMPTY_ANSWERS }));
+  const [known, setKnown] = useState<Set<StepId>>(() => new Set(saved?.known ?? initial?.known ?? []));
+  const [step, setStep] = useState(() => Math.min(saved?.step ?? 0, STEPS.length - 1));
+  // Answers so far survive leaving the page (this tab); planning clears them.
+  useEffect(() => {
+    if (step === 0 && !saved && JSON.stringify(a) === JSON.stringify(initial ? initial.answers : EMPTY_ANSWERS)) return;
+    saveProgress({ key, a, known: [...known], step });
+  }, [a, known, step]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onPlan = (text: string) => { saveProgress(null); plan(text); };
   const [other, setOther] = useState(''); // the "Other city" or date box of this step
   const [otherOpen, setOtherOpen] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);

@@ -18,12 +18,16 @@ const api: Plugin = {
   configurePreviewServer(server) { server.middlewares.use(bookingsApi); server.middlewares.use(gstApi); },
 };
 
-// /book, /plan and /admin: the bot's web service (python -m traveldesk.web).
+// /book, /plan, /admin and /ids: the bot's web service (python -m traveldesk.web).
 const WEB = process.env.TRAVELDESK_WEB_URL || 'http://127.0.0.1:8787';
 const bookService: Record<string, ProxyOptions> = {
   '^/api/book/': { target: WEB, changeOrigin: true },
   '^/api/admin/': { target: WEB, changeOrigin: true },
   '^/api/plan(/|$)': { target: WEB, changeOrigin: true },
+  '^/api/ids(/|$)': { target: WEB, changeOrigin: true },
+  // /verification: DigiLocker link + callback (a browser redirect, so it must come through here too)
+  '^/api/digilocker/': { target: WEB, changeOrigin: true },
+  '^/api/fetch-ids(/|$)': { target: WEB, changeOrigin: true },
 };
 
 export default defineConfig({

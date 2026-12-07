@@ -17,14 +17,16 @@ export function BudgetLeft({ total, budget }: { total: number | null; budget: nu
     : <span className="pl-left over">{fmt(-use.left)} over budget</span>;
 }
 
+/** The plan's main button: lock the plan, then check out its cart. */
+export interface PlanAction { label: string; icon: 'lock' | 'arrowRight'; onClick: () => void; disabled: boolean }
+
 interface SummaryProps {
   plan: Plan;
-  onBook: () => void;
-  canBook: boolean;
+  action: PlanAction;
   onFact: (f: PlanFact) => void;
 }
 
-export function SummaryCard({ plan, onBook, canBook, onFact }: SummaryProps) {
+export function SummaryCard({ plan, action, onFact }: SummaryProps) {
   const use = budgetUse(plan.total, plan.budget);
   const assumed = plan.facts.some((f) => !f.said);
   return (
@@ -49,9 +51,9 @@ export function SummaryCard({ plan, onBook, canBook, onFact }: SummaryProps) {
             <BudgetLeft total={plan.total} budget={plan.budget} />
           </div>
         )}
-        <button type="button" className="bk-primary pl-book" onClick={onBook} disabled={!canBook}>
-          {plan.booking ? 'Booking…' : 'Book everything'}
-          <Icon name="arrowRight" size={16} />
+        <button type="button" className="bk-primary pl-book" onClick={action.onClick} disabled={action.disabled}>
+          {action.label}
+          <Icon name={action.icon} size={16} />
         </button>
       </div>
       {plan.booking && <BookingStatus plan={plan} />}
@@ -61,6 +63,12 @@ export function SummaryCard({ plan, onBook, canBook, onFact }: SummaryProps) {
         </ul>
       )}
       <HeadsUp lines={plan.headsUp} />
+      {plan.layoutRequests.length > 0 && (
+        <div className="pl-changes" aria-label="Your changes, kept in the plan">
+          <span className="pl-facts-h">Your changes</span>
+          {plan.layoutRequests.map((r) => <span key={r} className="bk-chip pl-fact said">{r}</span>)}
+        </div>
+      )}
       {plan.facts.length > 0 && (
         <div className="pl-facts" aria-label="What I understood">
           <span className="pl-facts-h">What I understood</span>
@@ -221,7 +229,7 @@ export function WeatherCard({ weather, place, tip, note, selectedDate }: { weath
           {shown.map((w) => (
             <div key={w.date} className={'pl-wx-day' + (w.date === selectedDate ? ' on' : '')} aria-current={w.date === selectedDate ? 'date' : undefined}>
               <small>{weekday(w.date)}</small>
-              <SkyIcon code={w.code} />
+              <SkyIcon code={w.code} size={20} />
               <b>{deg(w.hi)}<span> / {deg(w.lo)}</span></b>
             </div>
           ))}

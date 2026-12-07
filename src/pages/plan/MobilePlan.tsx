@@ -5,7 +5,7 @@ import { fmt } from '../../lib/format';
 import type { Plan, PlanFlight } from '../../services/plan';
 import { Composer } from './Composer';
 import { Backup, DayTabs, Timeline } from './DayByDay';
-import { BudgetLeft, CostCard, FlightsCard, HeadsUp, SkyIcon, StayCard, Total } from './PlanCards';
+import { BudgetLeft, CostCard, FlightsCard, HeadsUp, SkyIcon, StayCard, Total, type PlanAction } from './PlanCards';
 import type { VoiceUi } from './VoiceStage';
 
 interface Props {
@@ -21,8 +21,7 @@ interface Props {
   /** A suggestion chip: sent as typed text. */
   onChip: (text: string) => void;
   onMic: () => void;
-  onBook: () => void;
-  canBook: boolean;
+  action: PlanAction;
   onNew: () => void;
   onPick: (f: PlanFlight) => void;
   onDrop: (accept: boolean) => void;
@@ -116,8 +115,8 @@ export const MobilePlan = forwardRef<HTMLInputElement, Props>(function MobilePla
           size="sm"
         />
         {plan.booking?.flight && <p className="bk-comparing pl-m-note" role="status">Flight: {plan.booking.flight.message}{plan.booking.stay ? ' · Stay: ' + plan.booking.stay.message : ''}</p>}
-        <button type="button" className="bk-primary bk-full" onClick={p.onBook} disabled={!p.canBook}>
-          {plan.booking ? 'Booking…' : 'Book everything' + (plan.total != null ? ' · ' + fmt(plan.total) : '')}
+        <button type="button" className="bk-primary bk-full" onClick={p.action.onClick} disabled={p.action.disabled}>
+          {p.action.label}
         </button>
       </section>
     </div>

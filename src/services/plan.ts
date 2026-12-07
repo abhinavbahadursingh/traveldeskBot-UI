@@ -6,7 +6,11 @@
 //   POST /api/plan/:id/answer {answer}  resumes after a question
 //   POST /api/plan/:id/refine {text} | {flightId} | {keep: true}
 //   POST /api/plan/:id/hold             → {heldUntil, watching, message, plan}
-//   POST /api/plan/:id/book {details?}  → {booking}; 409 `needs` = passenger details missing
+//   POST /api/plan/:id/lock             → {plan, message}: final, fare re-checked, plan.cart set
+//   POST /api/plan/:id/unlock           → {plan, message}: changes allowed again
+//   POST /api/plan/:id/cart {item, included} → {plan, message}: leave the stay out, or back in
+//   POST /api/plan/:id/book {details?}  → {booking}: checks out a locked plan's cart;
+//                                         409 `needs` = passenger details missing
 //   GET  /api/plan/:id                  the plan, for reloads and shared links
 //
 // Speech is turned into text in the browser: the planner only ever gets text.
@@ -52,6 +56,12 @@ export interface BookingPart {
   ticketUrl?: string | null; payUrl?: string | null; confirmation?: string | null; bookAfter?: string | null;
 }
 export interface PlanBooking { flight: BookingPart | null; stay: BookingPart | null }
+/** A locked plan's cart: what checkout books. `required` items can't be left out (the flight). */
+export interface CartItem {
+  id: string; kind: string; title: string; sub: string; price: number | null;
+  required: boolean; included: boolean; note: string;
+}
+export interface PlanCart { items: CartItem[]; total: number | null; lockedAt: string; notInCart: string }
 
 export interface PlanTrip {
   id: string;
@@ -64,7 +74,7 @@ export interface PlanTrip {
 }
 
 export interface Plan {
-  status: string; // planning | question | planned | failed | booking | booked
+  status: string; // planning | question | planned | locked | failed | booking | booked
   owner: boolean;
   facts: PlanFact[];
   question: PlanQuestion | null;
@@ -89,6 +99,12 @@ export interface Plan {
   headsUp: string[];
   costs: PlanCosts | null;
   checks: PlanCheck[];
+  /** Locked (or being booked): what checkout books. */
+  cart: PlanCart | null;
+  /** What the last change asked for that the plan couldn't do ('' when all of it was done). */
+  notDone: string;
+  /** The traveller's own instructions about the days, kept across changes. */
+  layoutRequests: string[];
 }
 
 /** The checklist while planning: one line per streamed step. */
@@ -175,6 +191,19 @@ function bookingPart(v: unknown): BookingPart | null {
   };
 }
 
+function readCart(v: unknown): PlanCart | null {
+  const c = obj(v);
+  const items = arr(c.items).map((i) => {
+    const x = obj(i);
+    return {
+      id: str(x.id), kind: str(x.kind), title: str(x.title), sub: str(x.sub), price: num(x.price),
+      required: !!x.required, included: x.included !== false, note: str(x.note),
+    };
+  }).filter((i) => i.id && i.title);
+  if (!items.length) return null;
+  return { items, total: num(c.total), lockedAt: str(c.lockedAt), notInCart: str(c.notInCart) };
+}
+
 export function readPlan(raw: unknown): Plan {
   const r = obj(raw);
   const t = obj(r.trip);
@@ -241,6 +270,9 @@ export function readPlan(raw: unknown): Plan {
       const x = obj(c);
       return { id: str(x.id), group: str(x.group), label: str(x.label), ok: typeof x.ok === 'boolean' ? x.ok : null, detail: str(x.detail) };
     }).filter((c) => c.id),
+    cart: readCart(r.cart),
+    notDone: str(r.notDone),
+    layoutRequests: arr(r.layoutRequests).map((x) => str(x)).filter(Boolean),
   };
 }
 
@@ -302,6 +334,13 @@ export async function holdPlan(id: string): Promise<{ plan: Plan; message: strin
   const r = await call('POST', path(id, 'hold'));
   return { plan: readPlan(r.plan), message: str(r.message) };
 }
+async function planAndMessage(id: string, what: string, body?: unknown): Promise<{ plan: Plan; message: string }> {
+  const r = await call('POST', path(id, what), body ?? {});
+  return { plan: readPlan(r.plan), message: str(r.message) };
+}
+export const lockPlan = (id: string) => planAndMessage(id, 'lock');
+export const unlockPlan = (id: string) => planAndMessage(id, 'unlock');
+export const setCartItem = (id: string, item: string, included: boolean) => planAndMessage(id, 'cart', { item, included });
 export async function bookPlan(id: string): Promise<PlanBooking | null> {
   const r = await call('POST', path(id, 'book'), {});
   const b = obj(r.booking);
@@ -314,12 +353,13 @@ export const getPlan = async (id: string, signal?: AbortSignal) => readPlan(awai
 export interface StreamEvent { id: number; event: string; data: Obj }
 
 /** Splits an SSE body into events as they arrive. */
-export async function* sseEvents(res: Response): AsyncGenerator<StreamEvent> {
+export async function* sseEvents(res: Response, onBytes?: () => void): AsyncGenerator<StreamEvent> {
   const reader = res.body!.getReader();
   const dec = new TextDecoder();
   let buf = '';
   for (;;) {
     const { done, value } = await reader.read();
+    onBytes?.(); // keep-alive comments count: the connection is alive
     buf += done ? '' : dec.decode(value, { stream: true });
     buf = buf.replace(/\r\n/g, '\n');
     let cut: number;
@@ -353,22 +393,49 @@ export async function streamPlan(
   if (opts.after) q.set('after', String(opts.after));
   if (opts.follow) q.set('follow', '1');
   const session = getUserSession();
-  let res: Response;
-  try {
-    res = await fetch(path(id, 'stream') + (q.toString() ? '?' + q.toString() : ''), {
-      headers: { Accept: 'text/event-stream', ...(session ? { 'X-User-Session': session.session } : {}) },
-      signal: opts.signal,
-    });
-  } catch (e) {
-    if ((e as Error).name === 'AbortError') throw e;
-    throw new PlanError('Can’t reach the trip planner.');
-  }
-  if (!res.ok) return failed(res);
-  if (!res.body) throw new PlanError('The trip planner sent no progress.');
+  // The service writes a keep-alive every 15 s. Silence for STREAM_STALE_MS means the connection
+  // died without closing (sleep, a dropped network, a proxy): give it up as a network error, so
+  // the caller reconnects and resumes after the last event.
+  const ctl = new AbortController();
+  const stop = () => ctl.abort();
+  opts.signal?.addEventListener('abort', stop);
+  if (opts.signal?.aborted) ctl.abort();
+  let stale = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const alive = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { stale = true; ctl.abort(); }, STREAM_STALE_MS);
+  };
   let last = opts.after ?? 0;
-  for await (const e of sseEvents(res)) {
-    if (e.id) last = e.id;
-    onEvent(e);
+  try {
+    alive();
+    let res: Response;
+    try {
+      res = await fetch(path(id, 'stream') + (q.toString() ? '?' + q.toString() : ''), {
+        headers: { Accept: 'text/event-stream', ...(session ? { 'X-User-Session': session.session } : {}) },
+        signal: ctl.signal,
+      });
+    } catch (e) {
+      if ((e as Error).name === 'AbortError' && !stale) throw e;
+      throw new PlanError('Can’t reach the trip planner.');
+    }
+    if (!res.ok) return failed(res);
+    if (!res.body) throw new PlanError('The trip planner sent no progress.');
+    try {
+      for await (const e of sseEvents(res, alive)) {
+        if (e.id) last = e.id;
+        onEvent(e);
+      }
+    } catch (e) {
+      if (stale) throw new PlanError('Lost the connection to the trip planner.'); // status 0: reconnect
+      throw e;
+    }
+    return last;
+  } finally {
+    clearTimeout(timer);
+    opts.signal?.removeEventListener('abort', stop);
   }
-  return last;
 }
+
+/** No bytes (not even a keep-alive) for this long: the stream is dead. */
+export const STREAM_STALE_MS = 40_000;

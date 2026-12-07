@@ -4,12 +4,10 @@ import type { VoiceSettings as Settings } from '../../voice/settings';
 interface Props {
   value: Settings;
   onChange: (s: Settings) => void;
-  /** Speaker toggle only where speech output exists. */
-  canSpeak: boolean;
 }
 
-/** Language, auto-submit and spoken replies: one small row under the text box. */
-export function VoiceSettings({ value, onChange, canSpeak }: Props) {
+/** Language and auto-submit: one small row under the text box. */
+export function VoiceSettings({ value, onChange }: Props) {
   const set = (patch: Partial<Settings>) => onChange({ ...value, ...patch });
   return (
     <div className="pl-vset" role="group" aria-label="Voice settings">
@@ -23,11 +21,6 @@ export function VoiceSettings({ value, onChange, canSpeak }: Props) {
         <input type="checkbox" checked={value.autoSubmit} onChange={(e) => set({ autoSubmit: e.target.checked })} />
         Auto-submit after speaking
       </label>
-      {canSpeak && (
-        <button type="button" className="bk-chip pl-vset-spk" aria-pressed={value.speak} onClick={() => set({ speak: !value.speak })}>
-          {value.speak ? 'Spoken replies: on' : 'Spoken replies: off'}
-        </button>
-      )}
     </div>
   );
 }

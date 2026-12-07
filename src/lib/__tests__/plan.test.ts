@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PlanError, bookPlan, readPlan, refinePlan, startPlan, streamPlan, type StreamEvent } from '../../services/plan';
+import { PlanError, STREAM_STALE_MS, bookPlan, readPlan, refinePlan, startPlan, streamPlan, type StreamEvent } from '../../services/plan';
 import { bookRequest, budgetUse, dateRange, dayTab, duration, packingTip, refineChips, shortRange, sky, tripLine } from '../planView';
 
 // The backend's plan shape (traveldesk-bot plan/shape.py).
@@ -168,6 +168,38 @@ describe('the planner API', () => {
     expect(f).toHaveBeenCalledWith('/api/plan/t1/stream?after=3', expect.anything());
   });
 
+  it('gives up a stream that goes silent, as a network error the page reconnects from', async () => {
+    vi.useFakeTimers();
+    try {
+      // One event, then the connection hangs open with nothing more (not even a keep-alive).
+      vi.stubGlobal('fetch', vi.fn(async (_u: string, init: RequestInit) => new Response(new ReadableStream({
+        start(c) {
+          c.enqueue(new TextEncoder().encode('id: 2\nevent: understood\ndata: {}\n\n'));
+          init.signal?.addEventListener('abort', () => c.error(new DOMException('aborted', 'AbortError')));
+        },
+      }))));
+      const seen: string[] = [];
+      const done = streamPlan('t1', (e) => seen.push(e.event)).catch((e) => e);
+      await vi.advanceTimersByTimeAsync(STREAM_STALE_MS + 10);
+      const e = await done;
+      expect(seen).toEqual(['understood']);
+      expect(e).toBeInstanceOf(PlanError);
+      expect(e.status).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a stop from the page is not mistaken for a dead stream', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (_u: string, init: RequestInit) => new Response(new ReadableStream({
+      start(c) { init.signal?.addEventListener('abort', () => c.error(new DOMException('aborted', 'AbortError'))); },
+    }))));
+    const ctl = new AbortController();
+    const done = streamPlan('t1', () => undefined, { signal: ctl.signal }).catch((e) => e);
+    ctl.abort();
+    expect((await done).name).toBe('AbortError');
+  });
+
   it('says what the planner said when it refuses', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"error":"Trip not found."}', { status: 404 })));
     await expect(refinePlan('t1', 'cheaper')).rejects.toThrow('Trip not found.');
@@ -192,5 +224,32 @@ describe('the planner API', () => {
 describe('duration', () => {
   it('reads minutes as hours', () => {
     expect([duration(90), duration(60), duration(45), duration(null)]).toEqual(['1 h 30', '1 h', '45 min', '']);
+  });
+});
+
+describe('a locked plan', () => {
+  it('reads the cart, what a change couldn’t do and the traveller’s kept changes', () => {
+    const p = readPlan({
+      ...SAMPLE,
+      status: 'locked',
+      notDone: 'Dudhsagar Falls isn’t in the places found.',
+      layoutRequests: ['Dinner at 20:30 on day 1', ''],
+      cart: {
+        items: [
+          { id: 'flight', kind: 'flight', title: 'Mumbai → Goa · IndiGo', sub: '1 traveller', price: 11600, required: true, included: true, note: 'Booked first.' },
+          { id: 'stay', kind: 'stay', title: 'Casa', sub: '2 nights', price: 15400, required: false, included: false, note: '' },
+          { id: '', title: 'nameless' },
+        ],
+        total: 11600,
+        lockedAt: '2027-01-10T10:00:00',
+        notInCart: 'Food is paid during the trip.',
+      },
+    });
+    expect(p.status).toBe('locked');
+    expect(p.cart?.items.map((i) => [i.id, i.included, i.required])).toEqual([['flight', true, true], ['stay', false, false]]);
+    expect(p.cart?.total).toBe(11600);
+    expect(p.notDone).toMatch(/Dudhsagar/);
+    expect(p.layoutRequests).toEqual(['Dinner at 20:30 on day 1']);
+    expect(readPlan(SAMPLE).cart).toBeNull();
   });
 });

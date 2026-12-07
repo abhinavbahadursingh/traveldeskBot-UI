@@ -7,6 +7,7 @@
 | `/` | The Wayvik landing page. It is a separate site in `landing/`. `npm run dev` and `npm run build` build it first. `server/landing.ts` serves it at `/` in dev and preview. |
 | `/dashboard` | All bookings. Old `/?booking=<id>` links redirect to `/dashboard?booking=<id>`. |
 | `/book`, `/plan`, `/gst`, `/admin` | Book a trip, Plan a trip, GST and Travellers |
+| `/verification` | Verified IDs from DigiLocker: link DigiLocker, fetch Aadhaar, PAN card and driving licence, preview them (photo included), tick what to keep and give permission, then save. Only the last 4 characters of each number are kept, and photos never are. `src/pages/Verification.tsx`, `services/verification.ts`. The backend and its setup are in traveldesk-bot's README ("Verified IDs from DigiLocker"). |
 
 The first time, install the landing page's packages with `npm --prefix landing install`.
 

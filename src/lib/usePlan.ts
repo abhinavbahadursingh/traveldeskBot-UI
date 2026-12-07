@@ -7,8 +7,8 @@
 // without a reload, and a booking's progress is re-read every 30 seconds.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  PlanError, STEPS, STEP_OF, answerPlan, bookPlan, chooseFlight, getPlan, holdPlan, keepFare, readPlan,
-  readQuestion, refinePlan, startPlan, streamPlan,
+  PlanError, STEPS, STEP_OF, answerPlan, bookPlan, chooseFlight, getPlan, holdPlan, keepFare, lockPlan, readPlan,
+  readQuestion, refinePlan, setCartItem, startPlan, streamPlan, unlockPlan,
   type Plan, type PlanQuestion, type StreamEvent,
 } from '../services/plan';
 
@@ -17,6 +17,10 @@ export interface Step { label: string; done: boolean; failed?: boolean }
 
 const fresh = (): Step[] => STEPS.map((label) => ({ label, done: false }));
 const BOOKING_POLL_MS = 30_000;
+/** A dropped stream (sleep, Wi-Fi blip): planning goes on in the service, so reconnect and
+ *  resume after the last event seen, this many times before giving up. */
+const RECONNECTS = 6;
+const RECONNECT_MS = 2000;
 const FINAL_STAY = ['booked', 'failed', 'cancelled', 'dry_run', 'needs_you'];
 
 export interface PlanApi {
@@ -37,7 +41,13 @@ export interface PlanApi {
   choose: (flightId: string) => Promise<void>;
   keep: () => Promise<void>;
   hold: () => Promise<void>;
-  /** 'needs': passenger details are missing (finish on Book a trip). */
+  /** Make the plan final: the fare is re-checked and the plan becomes a cart. */
+  lock: () => Promise<boolean>;
+  /** Back to a plan that can change. */
+  unlock: () => Promise<boolean>;
+  /** Leave the stay out of the cart, or put it back. */
+  cartItem: (item: string, included: boolean) => Promise<void>;
+  /** Checks out the locked plan's cart. 'needs': passenger details are missing (finish on Book a trip). */
   book: () => Promise<'started' | 'needs' | 'failed'>;
   load: (tripId: string) => Promise<void>;
   reset: () => void;
@@ -99,6 +109,11 @@ export function usePlan(onPlan?: (p: Plan) => void): PlanApi {
       if (d.plan) setPlan(readPlan(d.plan));
       if (typeof d.message === 'string') setReply(d.message);
       else if (e.event === 'price_drop' && d.plan) setReply(readPlan(d.plan).reply);
+    } else if (e.event === 'locked' || e.event === 'unlocked' || e.event === 'cart') {
+      if (d.plan) {
+        const p = readPlan(d.plan);
+        setPlan((cur) => (cur ? { ...p, owner: cur.owner, booking: cur.booking } : p));
+      }
     } else if (e.event === 'booking') {
       const b = readPlan({ booking: d.booking }).booking;
       setPlan((p) => (p ? { ...p, booking: b } : p));
@@ -106,14 +121,21 @@ export function usePlan(onPlan?: (p: Plan) => void): PlanApi {
   }, []);
 
   /** Follows the trip's stream: one planning run, then (watching or booking) its later events. */
-  const listen = useCallback(async (id: string, follow = false) => {
+  const listen = useCallback(async (id: string, follow = false, tries = 0): Promise<void> => {
     stream.current?.abort();
     const ctl = new AbortController();
     stream.current = ctl;
     try {
-      last.current = await streamPlan(id, onEvent, { after: last.current, follow, signal: ctl.signal });
+      // Note each id as it arrives, so a reconnect after a drop resumes from there.
+      last.current = await streamPlan(id, (e) => { if (e.id) last.current = e.id; onEvent(e); }, { after: last.current, follow, signal: ctl.signal });
     } catch (e) {
       if (ctl.signal.aborted || (e as Error).name === 'AbortError') return;
+      if ((!(e instanceof PlanError) || e.status === 0) && tries < RECONNECTS) {
+        // The network, not the planner: wait, then pick up where the stream stopped.
+        await new Promise((r) => setTimeout(r, RECONNECT_MS));
+        if (!ctl.signal.aborted && stream.current === ctl) return listen(id, follow, tries + 1);
+        return;
+      }
       const msg = e instanceof PlanError ? e.message : 'Lost the connection to the trip planner.';
       setBusy(false);
       if (hasPlan.current) setReply(msg); else { setError(msg); setPhase('idle'); }
@@ -201,6 +223,33 @@ export function usePlan(onPlan?: (p: Plan) => void): PlanApi {
     } catch (e) { fail(e, 'Couldn’t hold the fare. Try again.'); }
   }, [tripId, listen]);
 
+  /** lock / unlock / cart: one POST that answers with the plan. */
+  const planCall = useCallback(async (send: () => Promise<{ plan: Plan; message: string }>, saying: string, fallback: string) => {
+    if (!tripId) return false;
+    setBusy(true);
+    setReply(saying);
+    try {
+      const r = await send();
+      setPlan(r.plan);
+      setReply(r.message || r.plan.reply);
+      setBusy(false);
+      if (r.plan.hold?.watching) void listen(tripId, true);
+      return true;
+    } catch (e) { fail(e, fallback); return false; }
+  }, [tripId, listen]);
+
+  const lock = useCallback(
+    () => planCall(() => lockPlan(tripId!), 'Checking the fare and locking your plan…', 'Couldn’t lock the plan. Try again.'),
+    [planCall, tripId],
+  );
+  const unlock = useCallback(
+    () => planCall(() => unlockPlan(tripId!), 'Unlocking your plan…', 'Couldn’t unlock the plan. Try again.'),
+    [planCall, tripId],
+  );
+  const cartItem = useCallback(async (item: string, included: boolean) => {
+    await planCall(() => setCartItem(tripId!, item, included), 'Updating your cart…', 'Couldn’t change the cart. Try again.');
+  }, [planCall, tripId]);
+
   const book = useCallback(async () => {
     if (!tripId) return 'failed' as const;
     setBusy(true);
@@ -260,5 +309,5 @@ export function usePlan(onPlan?: (p: Plan) => void): PlanApi {
     setPhase('idle');
   }, []);
 
-  return { tripId, phase, plan, steps, question, busy, reply, error, start, answer, refine, choose, keep, hold, book, load, reset, setReply };
+  return { tripId, phase, plan, steps, question, busy, reply, error, start, answer, refine, choose, keep, hold, lock, unlock, cartItem, book, load, reset, setReply };
 }

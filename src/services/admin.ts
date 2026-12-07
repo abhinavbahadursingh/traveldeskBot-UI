@@ -87,3 +87,75 @@ export const getDraft = () => call<{ draft: Draft | null }>('GET', '/draft').the
 export const saveDraft = (id: string, values: Record<string, string>) =>
   call<{ draft: Draft | null }>('PUT', '/draft', { id, values }).then((r) => r.draft);
 export const deleteDraft = () => call<{ draft: null }>('DELETE', '/draft');
+
+// --- Activity (traveldesk-bot traveldesk/activity.py) ------------------------------
+
+export type ActivityKind = 'http_out' | 'ai' | 'http_in' | 'log' | 'process';
+/** Where a call went: Claude, another outside API, or nowhere outside this system. */
+export type ActivityOrigin = 'anthropic' | 'external' | 'local';
+
+/** Same rule as traveldesk-bot activity.origin_of, for services started before it sent `origin`. */
+export function originOf(e: { kind: string; service: string; origin?: ActivityOrigin }): ActivityOrigin {
+  if (e.origin) return e.origin;
+  if (e.kind !== 'http_out' && e.kind !== 'ai') return 'local';
+  if (e.service === 'Claude (Anthropic)') return 'anthropic';
+  if (e.service === 'Local model' || e.service.startsWith('Local service')) return 'local';
+  return 'external';
+}
+
+export interface ActivityEvent {
+  id: number;
+  at: string; // local ISO time with ms
+  process: string; // "web service", "slack bot", "ops scheduler"
+  pid: number;
+  kind: ActivityKind;
+  origin?: ActivityOrigin; // absent from services started before it was added: use originOf()
+  service: string; // "LetsFG", "Local model", "Claude (Anthropic)" …
+  method: string;
+  target: string; // host + path (no query string)
+  status: number | null;
+  ms: number | null;
+  size: number | null;
+  level: string; // INFO / WARNING / ERROR
+  source: string; // logger name, or the model task
+  message: string;
+  detail: string;
+  // Model calls only:
+  tokens_in: number | null;
+  tokens_out: number | null;
+  cache_read: number | null;
+  cache_write: number | null;
+  /** List-price estimate. null: the model's price isn't known (not free); 0: the local model. */
+  cost_usd: number | null;
+}
+
+/** INR per 1 USD (ECB reference rate). stale: today's couldn't be fetched, this is the newest kept. */
+export interface UsdInr { day: string; rate: number; rate_date: string; source: string; stale: boolean }
+
+export interface ActivityFeed {
+  events: ActivityEvent[];
+  latest: number;
+  last_hour: {
+    service: string; origin?: ActivityOrigin; calls: number; problems: number; avg_ms: number | null;
+    tokens_in: number | null; tokens_out: number | null; cost_usd: number | null; unpriced: number;
+  }[];
+  fx: UsdInr | null;
+  processes: { process: string; pid: number; started_at: string; last_seen: string; running: boolean }[];
+}
+
+export interface ActivityQuery {
+  after?: number;
+  before?: number;
+  kind?: ActivityKind | '';
+  origin?: ActivityOrigin | '';
+  level?: 'warning' | '';
+  service?: string;
+  q?: string;
+  limit?: number;
+}
+
+export function getActivity(query: ActivityQuery): Promise<ActivityFeed> {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) if (v !== undefined && v !== '') qs.set(k, String(v));
+  return call<ActivityFeed>('GET', '/activity' + (qs.size ? '?' + qs : ''));
+}

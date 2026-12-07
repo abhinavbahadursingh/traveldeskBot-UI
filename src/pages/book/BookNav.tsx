@@ -6,19 +6,20 @@ import { initials } from './people';
 import { useTheme } from '../../lib/theme';
 
 interface Props {
-  active: 'book' | 'plan' | 'bookings' | 'gst' | 'admin';
+  active: 'book' | 'plan' | 'bookings' | 'gst' | 'admin' | 'ids' | 'verification' | 'activity';
   travellers?: Traveller[];
   user?: string;
   onUser?: (id: string) => void;
   waiting?: number | null; // bookings paused on this traveller; null while loading
   right?: ReactNode; // replaces the traveller picker (the bookings page shows live status instead)
+  before?: ReactNode; // shown just before the traveller picker (the planner's New trip)
 }
 
 /** Where the active-tab pill was last drawn, so the next page's nav can slide it across. */
 let lastPill: { left: number; width: number } | null = null;
 
 /** Sticky glass nav shared by Book a trip and All bookings. Policy / notifications are left out: those pages and feeds don't exist yet. */
-export function BookNav({ active, travellers = [], user = '', onUser, waiting = null, right }: Props) {
+export function BookNav({ active, travellers = [], user = '', onUser, waiting = null, right, before }: Props) {
   const me = travellers.find((t) => t.id === user);
   const [theme, setTheme] = useTheme();
   const dark = theme === 'dark';
@@ -71,6 +72,15 @@ export function BookNav({ active, travellers = [], user = '', onUser, waiting = 
         {active === 'admin'
           ? <a className="on" href="#top" aria-current="page">Travellers</a>
           : <Link to="/admin">Travellers</Link>}
+        {active === 'ids'
+          ? <a className="on" href="#top" aria-current="page">ID’s</a>
+          : <Link to="/ids">ID’s</Link>}
+        {active === 'verification'
+          ? <a className="on" href="#top" aria-current="page">Verification</a>
+          : <Link to="/verification">Verification</Link>}
+        {active === 'activity'
+          ? <a className="on" href="#top" aria-current="page">Activity</a>
+          : <Link to="/activity">Activity</Link>}
       </div>
       <div className="bk-nav-right">
         <button
@@ -82,6 +92,7 @@ export function BookNav({ active, travellers = [], user = '', onUser, waiting = 
         >
           <Icon key={theme} name={dark ? 'sun' : 'moon'} size={17} aria-hidden="true" />
         </button>
+        {before}
         {right ?? (
           <span className="bk-user">
             <span className="bk-avatar" aria-hidden="true">{me ? initials(me.name).charAt(0) : '?'}</span>

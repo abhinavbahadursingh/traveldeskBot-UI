@@ -37,24 +37,125 @@
 .confetti i{position:absolute;width:8px;height:12px;margin:-6px 0 0 -4px;border-radius:2px}
 @media (max-width:560px){.cta-form{flex-direction:column;border-radius:24px}.cta-form input{min-height:48px}}
 
-/* ---------- Footer ---------- */
-.foot{position:relative;padding:clamp(70px,10vh,110px) var(--pad) 30px;overflow:hidden}
-.foot-cols{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:30px;max-width:1320px;margin:0 auto}
-.foot-brand img{border-radius:12px;margin-bottom:14px}
-.foot-brand p{color:var(--ink-2)}
-.foot nav{display:flex;flex-direction:column;gap:10px}
-.foot nav b{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:4px}
-.foot nav a{color:var(--ink-2);width:max-content;background:linear-gradient(var(--amber),var(--amber)) 0 100%/0 1.5px no-repeat;transition:color .3s,background-size .5s var(--ease)}
-.foot nav a:hover{color:var(--ink);background-size:100% 1.5px}
-.socials{display:flex;gap:10px;align-items:flex-start}
-.socials a{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;border:1px solid var(--glass-line);overflow:hidden;transition:transform .45s var(--ease),border-color .3s}
-.socials a::before{content:"";position:absolute;inset:0;background:var(--sunrise);transform:translateY(101%);transition:transform .45s var(--ease)}
-.socials a:hover{transform:translateY(-4px);border-color:transparent}
-.socials a:hover::before{transform:translateY(0)}
-.socials svg{position:relative;width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
-.socials a:hover svg{stroke:#1b0f05}
-.wordmark{display:flex;justify-content:center;margin:clamp(40px,8vh,90px) 0 0;font-family:var(--display);font-weight:700;font-size:clamp(80px,22vw,360px);line-height:.85;letter-spacing:-.05em;overflow:hidden;color:#fff;
-  -webkit-mask-image:linear-gradient(180deg,#000 10%,rgba(0,0,0,.06) 96%);mask-image:linear-gradient(180deg,#000 10%,rgba(0,0,0,.06) 96%)}
+/* ---------- Footer ----------
+   No background of its own: it sits on the page's colour (#0B1026 dark, #EEF4FB light, via data-bg).
+   Brand palette (Wayvik-Logos/README.txt): Mint #5FD4C8 on dark, Wayvik Teal #0E7C7B on light, Spark Saffron #F4A261.
+   Contrast on #0B1026: white 17:1, link grey #B8C4D3 10.6:1, heading grey #95A4B7 7.4:1, mint 10.5:1,
+   navy on saffron 7.5:1. Light-theme colours are in light.css.
+   Logical properties (inline/block) for spacing, plus explicit [dir="rtl"] rules for positioned parts,
+   so right-to-left languages mirror cleanly. */
+.foot{--navy:#0B1026;--mint:#5FD4C8;--saffron:#F4A261;--grey:#B8C4D3;--grey-2:#95A4B7;--rule:rgba(184,196,211,.16);
+  --ink:#ffffff;--ink-2:var(--grey);--ink-3:var(--grey-2);--amber:var(--saffron);--teal:var(--mint);--glass-line:rgba(184,196,211,.24);
+  position:relative;overflow:hidden;background:transparent;color:var(--ink);
+  padding-block:clamp(28px,4vh,48px) 24px;padding-inline:var(--pad);font-size:16px;line-height:1.6;
+  /* Scripts beyond Latin fall back to the system's own fonts (Devanagari, Bengali, Tamil, Arabic …). */
+  font-family:var(--body),"Noto Sans","Noto Sans Devanagari","Noto Sans Bengali","Noto Sans Tamil","Noto Sans Arabic",sans-serif}
+.foot :is(h3,p){margin:0}
+.foot section{padding:0;min-height:0}  /* not a page section: undo the global section spacing */
+.foot ul{list-style:none;margin:0;padding:0}
+.foot a{color:inherit;text-decoration:none}
+.foot :is(a,button,select,input):focus-visible{outline:2px solid var(--mint);outline-offset:3px;border-radius:6px}
+.foot-in{max-width:1320px;margin-inline:auto}
+
+/* 1. brand · newsletter · apps */
+.foot-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(28px,5vw,80px);align-items:start;padding-block-end:clamp(24px,4vh,36px);border-block-end:1px solid var(--rule)}
+.foot-logo-link{display:inline-block;padding:6px;margin:-6px}  /* clear space around the logo, per the brand rules */
+.foot-logo{display:block;width:clamp(180px,22vw,236px);height:auto}
+.foot-logo-light{display:none}
+.foot-tagline{margin-block-start:14px !important;font-family:var(--display);font-weight:600;font-size:clamp(20px,2vw,24px);letter-spacing:-.01em;color:var(--ink)}
+.foot-pitch{margin-block-start:10px !important;max-width:46ch;color:var(--ink-2)}
+.foot-news h3,.foot-apps h3{font-family:var(--display);font-size:18px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+.foot-news>p:first-of-type{margin-block-start:6px;color:var(--ink-2);max-width:48ch}
+.foot-news-form{display:flex;flex-wrap:wrap;gap:10px;margin-block-start:14px}
+.foot-news-form input{flex:1 1 220px;min-width:0;min-height:48px;padding-inline:16px;border-radius:12px;border:1px solid var(--glass-line);background:rgba(255,255,255,.06);color:var(--ink);font:inherit}
+.foot-news-form input::placeholder{color:var(--grey-2);opacity:1}
+.foot-news-form input:hover{border-color:rgba(184,196,211,.4)}
+.foot-news-form input[aria-invalid="true"]{border-color:#FF9C8F}
+.foot-btn{min-height:48px;padding-inline:22px;border:0;border-radius:12px;background:var(--saffron);color:#0B2545;font:inherit;font-weight:700;cursor:pointer;transition:transform .3s var(--ease),filter .2s}
+.foot-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.foot-btn:disabled{opacity:.6;cursor:progress;transform:none}
+.foot-news-note{min-height:0;margin-block-start:6px !important;font-size:14px;color:var(--mint)}
+.foot-news-note:empty{display:none}
+.foot-news-note.bad{color:#FFB4A9}
+.foot-fine{margin-block-start:8px !important;font-size:14px;color:var(--ink-3)}
+.foot-fine a{color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
+.foot-fine a:hover{color:var(--ink)}
+.foot-apps{margin-block-start:18px}
+.foot-apps ul{display:flex;flex-wrap:wrap;gap:12px;margin-block-start:10px}
+.foot-store{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:8px 16px 8px 12px;border-radius:12px;border:1px solid var(--glass-line);background:rgba(255,255,255,.04);color:var(--ink)}
+.foot-store svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--mint);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.foot-store>span{display:flex;flex-direction:column;line-height:1.15}
+.foot-store small{font-size:12px;color:var(--ink-3)}
+.foot-store b{font-size:16px;font-weight:600}
+
+/* 2. link groups */
+.foot-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px clamp(24px,4vw,64px);padding-block:clamp(24px,4vh,40px) clamp(8px,2vh,16px)}
+.foot-links h3{font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.foot-links ul{display:flex;flex-direction:column;gap:2px;margin-block-start:10px}
+.foot-links a{display:inline-flex;align-items:center;min-height:40px;color:var(--ink-2);
+  background:linear-gradient(var(--saffron),var(--saffron)) 0 calc(100% - 8px)/0 1.5px no-repeat;transition:color .3s,background-size .45s var(--ease)}
+.foot-links a:hover{color:var(--ink);background-size:100% 1.5px}
+[dir="rtl"] .foot-links a{background-position:100% calc(100% - 8px)}
+
+/* 3. signature wordmark (decorative: the logo above already names the brand) */
+.wordmark{display:flex;justify-content:center;margin:clamp(8px,3vh,32px) 0 0;font-family:var(--display);font-weight:700;font-size:clamp(60px,16.5vw,280px);line-height:.85;letter-spacing:-.05em;overflow:hidden;color:#fff;direction:ltr;
+  -webkit-mask-image:linear-gradient(180deg,#000 10%,rgba(0,0,0,.06) 96%);mask-image:linear-gradient(180deg,#000 10%,rgba(0,0,0,.06) 96%);user-select:none}
 .wordmark span{display:inline-block;will-change:transform}
-.copy{margin-top:24px;text-align:center;color:var(--ink-3);font-size:14px}
-@media (max-width:860px){.foot-cols{grid-template-columns:1fr 1fr}.foot-brand{grid-column:1/-1}}
+.wordmark .vik{color:var(--mint)}
+/* The logo's symbol (dots, flight arc, spark) in front of the word, as in the logo lockup.
+   Geometry from Wayvik-Logos/SVG/wayvik-symbol-*.svg; sized to the capital height. */
+.wordmark .wm-mark{align-self:flex-end;height:.66em;margin-inline-end:.16em;margin-block-end:.05em}
+.wm-mark svg{display:block;height:100%;width:auto;overflow:visible}
+.wm-dot{fill:var(--mint)}
+.wm-arc{fill:none;stroke:var(--mint);stroke-width:8.5;stroke-linecap:round}
+.wm-spark{fill:var(--saffron);transform-box:fill-box;transform-origin:center;animation:wm-twinkle 4.5s ease-in-out infinite}
+@keyframes wm-twinkle{0%,70%,100%{transform:scale(1) rotate(0)}80%{transform:scale(1.25) rotate(45deg)}90%{transform:scale(.92) rotate(90deg)}}
+@media (prefers-reduced-motion:reduce){.wm-spark{animation:none}}
+
+/* 4. bottom bar: language · legal · social · copyright */
+.foot-bar{max-width:1320px;margin:20px auto 0;padding-block-start:20px;border-block-start:1px solid var(--rule);
+  display:grid;grid-template-columns:fit-content(380px) minmax(0,1fr) auto;grid-template-areas:"lang legal social" "copy copy copy";align-items:center;gap:14px 28px}
+.foot-lang{grid-area:lang;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.foot-lang-field{position:relative;display:inline-flex}
+.foot-lang-field>svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;fill:none;stroke:var(--mint);stroke-width:1.8;pointer-events:none}
+.foot-lang label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.foot-lang select{appearance:none;-webkit-appearance:none;min-height:48px;min-width:190px;padding-inline:42px;border-radius:12px;border:1px solid var(--glass-line);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;
+  background:rgba(255,255,255,.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23B8C4D3' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center}
+/* Right-to-left: keyed on [dir], not :dir() or logical insets, because the build rewrites those
+   into a fixed list of RTL language codes and would miss a page that only sets dir="rtl". */
+[dir="rtl"] .foot-lang select{background-position:left 14px center}
+[dir="rtl"] .foot-lang-field>svg{left:auto;right:14px}
+.foot-lang select:hover{border-color:rgba(184,196,211,.4)}
+.foot-lang select option{color:#0B1026;background:#fff}
+.foot-lang-note{flex-basis:100%;font-size:14px;color:var(--mint)}
+.foot-lang-note:empty{display:none}
+.foot-legal{grid-area:legal}
+.foot-legal ul{display:flex;flex-wrap:wrap;gap:4px 22px}
+.foot-legal a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--ink-2)}
+.foot-legal a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.socials{grid-area:social;display:flex;gap:10px}
+.socials a{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--glass-line);overflow:hidden;transition:transform .45s var(--ease),border-color .3s}
+.socials a::before{content:"";position:absolute;inset:0;background:var(--saffron);transform:translateY(101%);transition:transform .45s var(--ease)}
+.socials a:hover,.socials a:focus-visible{transform:translateY(-3px);border-color:transparent}
+.socials a:hover::before,.socials a:focus-visible::before{transform:translateY(0)}
+.socials svg{position:relative;width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .3s}
+.socials a:hover svg,.socials a:focus-visible svg{stroke:#0B1026}
+.copy{grid-area:copy;color:var(--ink-3);font-size:14px}
+.copy small{font-size:inherit}
+
+/* tablet */
+@media (max-width:960px){
+  .foot-top{grid-template-columns:1fr}
+  .foot-bar{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lang social" "legal legal" "copy copy"}
+}
+/* phone: links in two columns (not accordions: every link stays one tap away) */
+@media (max-width:600px){
+  .foot-links{grid-template-columns:1fr 1fr}
+  .foot-links nav:last-child{grid-column:1/-1}
+  .foot-bar{grid-template-columns:1fr;grid-template-areas:"lang" "social" "legal" "copy"}
+  .foot-lang,.foot-lang-field,.foot-lang select{width:100%}
+  .foot-btn{flex:1 1 100%}
+}
+@media (prefers-reduced-motion:reduce){
+  .foot-btn,.foot-links a,.socials a,.socials a::before{transition:none}
+}

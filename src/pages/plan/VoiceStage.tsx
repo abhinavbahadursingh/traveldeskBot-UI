@@ -16,7 +16,6 @@ export interface VoiceUi {
   off: string | null;
   settings: Settings;
   onSettings: (s: Settings) => void;
-  canSpeak: boolean;
 }
 
 export const EXAMPLES = [
@@ -104,7 +103,7 @@ export const Idle = forwardRef<HTMLInputElement, IdleProps>(function Idle({ draf
         mic={voice.mic}
         voiceOff={voice.off}
       />
-      <VoiceSettings value={voice.settings} onChange={voice.onSettings} canSpeak={voice.canSpeak} />
+      <VoiceSettings value={voice.settings} onChange={voice.onSettings} />
       {reading && <p className="bk-comparing" role="status"><span className="bk-spin" aria-hidden="true" /> Reading your request…</p>}
       {note && <p className="bk-err pl-note" role="alert">{note}</p>}
       <div className="pl-examples">

@@ -143,6 +143,12 @@ html[data-theme="dark"] .bk-group li.skipped .tag{background:var(--rose-soft);co
 /* ---------- maps: dark tiles ---------- */
 html[data-theme="dark"] :is(.bk-route-map,.pl-map){background:#0e1430;border-color:var(--d-glass-line)}
 html[data-theme="dark"] :is(.bk-route-map,.pl-map) .leaflet-tile-pane{filter:invert(1) hue-rotate(195deg) brightness(.85) saturate(.6) contrast(.9)}
+html[data-theme="dark"] :is(.pl-pin-b,.pl-num){color:var(--navy);border-color:var(--navy)}
+html[data-theme="dark"] .pl-pin.on .pl-pin-b{box-shadow:0 0 0 3px rgba(92,207,255,.4)}
+html[data-theme="dark"] .pl-pin-tip{background:var(--navy-2);color:var(--ink);border-color:var(--d-glass-line)}
+html[data-theme="dark"] .pl-pin-tip::before{border-top-color:var(--navy-2)}
+html[data-theme="dark"] .pl-map path.pl-route-edge{stroke:var(--navy)}
+html[data-theme="dark"] .pl-arrow{filter:drop-shadow(0 0 1.5px var(--navy)) drop-shadow(0 0 1.5px var(--navy))}
 html[data-theme="dark"] .leaflet-popup-content-wrapper,html[data-theme="dark"] .leaflet-popup-tip{background:var(--navy-2);color:var(--ink)}
 html[data-theme="dark"] .leaflet-bar a{background:var(--navy-2);color:var(--ink);border-color:var(--d-glass-line)}
 html[data-theme="dark"] .leaflet-container .leaflet-control-attribution{background:rgba(11,16,38,.75);color:var(--muted)}

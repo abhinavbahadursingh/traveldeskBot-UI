@@ -46,7 +46,7 @@ export const RefineBar = forwardRef<HTMLInputElement, Props>(function RefineBar(
         voiceOff={voice.off}
         size="sm"
       />
-      <VoiceSettings value={voice.settings} onChange={voice.onSettings} canSpeak={voice.canSpeak} />
+      <VoiceSettings value={voice.settings} onChange={voice.onSettings} />
     </section>
   );
 });

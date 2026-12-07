@@ -145,11 +145,11 @@ describe('voice settings', () => {
   it('remembers the language and toggles, and falls back when storage is blocked', () => {
     const store = new Map<string, string>();
     vi.stubGlobal('window', { localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) } });
-    expect(loadVoiceSettings()).toEqual({ lang: 'en-IN', autoSubmit: false, speak: true });
-    saveVoiceSettings({ lang: 'hi-IN', autoSubmit: true, speak: false });
-    expect(loadVoiceSettings()).toEqual({ lang: 'hi-IN', autoSubmit: true, speak: false });
+    expect(loadVoiceSettings()).toEqual({ lang: 'en-IN', autoSubmit: false });
+    saveVoiceSettings({ lang: 'hi-IN', autoSubmit: true });
+    expect(loadVoiceSettings()).toEqual({ lang: 'hi-IN', autoSubmit: true });
     vi.stubGlobal('window', { localStorage: { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } } });
-    expect(loadVoiceSettings()).toEqual({ lang: 'en-IN', autoSubmit: false, speak: true });
-    expect(() => saveVoiceSettings({ lang: 'hi-IN', autoSubmit: false, speak: true })).not.toThrow();
+    expect(loadVoiceSettings()).toEqual({ lang: 'en-IN', autoSubmit: false });
+    expect(() => saveVoiceSettings({ lang: 'hi-IN', autoSubmit: false })).not.toThrow();
   });
 });

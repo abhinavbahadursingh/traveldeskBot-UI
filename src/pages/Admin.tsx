@@ -20,7 +20,8 @@ function Ready({ ok, label, why }: { ok: boolean; label: string; why: string }) 
   );
 }
 
-function LoginForm({ message, onLogin }: { message: string | null; onLogin: () => void }) {
+/** Admin ID + password gate; also used by the Activity page. */
+export function LoginForm({ message, onLogin, purpose = 'Sign in to manage travellers.' }: { message: string | null; onLogin: () => void; purpose?: string }) {
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
   const [busy, setBusy] = useState(false);
@@ -43,7 +44,7 @@ function LoginForm({ message, onLogin }: { message: string | null; onLogin: () =
   return (
     <form className="bk-panel adm-gate" onSubmit={submit} noValidate>
       <h2>Admin sign-in</h2>
-      <p>Sign in to manage travellers.</p>
+      <p>{purpose}</p>
       {shown && <p className="bk-err" role="alert">{shown}</p>}
       <label className="adm-field" htmlFor="adm-user">
         <span>Admin ID</span>

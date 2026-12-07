@@ -1,6 +1,6 @@
 // What the Plan a trip page shows, worked out from a plan. No made-up values:
 // anything the plan doesn't carry comes back empty and the page leaves it out.
-import type { Plan, PlanWeather } from '../services/plan';
+import type { ItemType, Plan, PlanItem, PlanWeather } from '../services/plan';
 
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -129,4 +129,43 @@ export function duration(minutes: number | null | undefined): string {
   if (!minutes || minutes <= 0) return '';
   const h = Math.floor(minutes / 60), m = minutes % 60;
   return h ? (m ? `${h} h ${m}` : `${h} h`) : `${m} min`;
+}
+
+/** One pin on the day map: a spot the day visits, maybe more than once (the hotel at noon and at night). */
+export interface MapStop {
+  lat: number; lng: number; type: ItemType;
+  numbers: number[]; // the visit numbers made here, in order
+  items: number[]; // the matching indexes into the day's items
+  titles: string[];
+}
+
+/**
+ * The day's stops in visit order. Only items with a position get a number, so
+ * the numbers run 1, 2, 3 with no gaps where a meal or a transfer has none.
+ * `numbers[i]` is item i's number (null: not on the map); `route` is the order
+ * of visits as stop indexes, with a stay in one spot counted once.
+ */
+export function mapStops(items: PlanItem[]): { stops: MapStop[]; numbers: (number | null)[]; route: number[] } {
+  const stops: MapStop[] = [];
+  const numbers: (number | null)[] = [];
+  const route: number[] = [];
+  const at = new Map<string, number>();
+  let n = 0;
+  items.forEach((it, i) => {
+    if (it.lat == null || it.lng == null) { numbers.push(null); return; }
+    n += 1;
+    numbers.push(n);
+    const key = it.lat.toFixed(5) + ',' + it.lng.toFixed(5);
+    let s = at.get(key);
+    if (s == null) {
+      s = stops.length;
+      at.set(key, s);
+      stops.push({ lat: it.lat, lng: it.lng, type: it.type, numbers: [], items: [], titles: [] });
+    }
+    stops[s].numbers.push(n);
+    stops[s].items.push(i);
+    stops[s].titles.push(it.title);
+    if (route[route.length - 1] !== s) route.push(s);
+  });
+  return { stops, numbers, route };
 }

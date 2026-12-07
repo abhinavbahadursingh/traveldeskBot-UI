@@ -77,7 +77,6 @@
 
 /* ---- plan view ---- */
 .pl-plan{display:flex;flex-direction:column;gap:24px;margin-top:24px}
-.pl-grid{grid-template-columns:minmax(0,1fr) 400px}
 .pl-summary-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px}
 .pl-summary h1{font-size:clamp(32px,calc(3.2vw / var(--bk-zoom)),44px);letter-spacing:-.03em;line-height:1.1;font-weight:700;margin-top:6px}
 .pl-summary .bk-greet{margin-top:6px}
@@ -137,9 +136,26 @@ button.pl-row:hover{background:rgba(255,255,255,.6)}
 .pl-map{flex:1 1 280px;min-height:340px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.95);background:#e8eef5;
   box-shadow:var(--glass-edge),0 0 0 1px rgba(15,23,42,.05);z-index:0;zoom:calc(1 / var(--bk-zoom))}
 .pl-map .leaflet-tile-pane{filter:saturate(.75) brightness(1.03)}
-.pl-pin{display:grid;place-items:center;border-radius:50%;border:2px solid #fff;background:var(--muted);color:#fff;font:700 11px/1 Inter,ui-sans-serif,system-ui,sans-serif;
-  box-shadow:0 1px 4px rgba(15,23,42,.45);transition:background .2s}
-.pl-pin.on{background:var(--blue);font-size:12px;animation:check .4s var(--spring)}
+.pl-pin{filter:drop-shadow(0 2px 2px rgba(15,23,42,.4))}
+.pl-pin-b{position:absolute;display:grid;place-items:center;box-sizing:border-box;border:2px solid #fff;border-radius:50% 50% 50% 0;
+  background:var(--green);color:#fff;font-weight:700;line-height:1;font-family:Inter,ui-sans-serif,system-ui,sans-serif;
+  transform-origin:0 100%;transform:rotate(-45deg);transition:transform .2s var(--spring),background .2s}
+.pl-pin-b>span{transform:rotate(45deg);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl-pin.flight .pl-pin-b{background:var(--blue)}
+.pl-pin.stay .pl-pin-b{background:var(--amber)}
+.pl-pin.on{filter:drop-shadow(0 0 0 rgba(0,0,0,0)) drop-shadow(0 3px 4px rgba(15,23,42,.5))}
+.pl-pin.on .pl-pin-b{transform:rotate(-45deg) scale(1.25);box-shadow:0 0 0 3px rgba(37,99,235,.35)}
+.pl-pin-tip{font:600 12px/1.4 Inter,ui-sans-serif,system-ui,sans-serif;color:var(--ink);padding:6px 9px;border-radius:8px}
+.pl-map path.pl-route{stroke:var(--blue)}
+.pl-map path.pl-route-edge{stroke:#fff}
+.pl-arrow{color:var(--blue);display:grid;place-items:center;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff)}
+.pl-arrow svg{display:block}
+.pl-kind{position:relative}
+.pl-num{position:absolute;top:-6px;left:-6px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;display:grid;place-items:center;
+  background:var(--ink-2);color:#fff;font:700 10px/1 Inter,ui-sans-serif,system-ui,sans-serif;border:1.5px solid #fff;font-variant-numeric:tabular-nums}
+.pl-kind.flight .pl-num{background:var(--blue)}
+.pl-kind.stay .pl-num{background:var(--amber)}
+.pl-kind.place .pl-num{background:var(--green)}
 
 /* flights + stay */
 .pl-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
@@ -227,9 +243,6 @@ button.pl-row:hover{background:rgba(255,255,255,.6)}
 .pl-m-note .bk-spin{margin-right:2px}
 .pl-sheet .pl-composer{padding:3px}
 
-/* keeps the side column beside the plan longer than the Book page's grid does */
-@media (max-width:1350px){.pl-grid{grid-template-columns:minmax(0,1fr) 340px}}
-@media (max-width:990px){.pl-grid{grid-template-columns:1fr}}
 @media (max-width:767px){
   .pl-stage{padding-top:28px;gap:18px}
   .pl-voice{padding-top:40px}
@@ -281,3 +294,92 @@ button.pl-row:hover{background:rgba(255,255,255,.6)}
 .pl-sources li { word-break: break-all; }
 .pl-backup { margin: 8px 0 0; font-size: 0.9em; opacity: 0.85; }
 .pl-said-more { margin-top: 4px; }
+
+/* ---- compact itinerary (desktop/tablet): map on its own column, tighter panels ----
+   Overrides the rules above, scoped to the plan view; the phone view (MobilePlan) is untouched. */
+.pl-plan{gap:16px;margin-top:16px}
+.pl-plan .bk-col{gap:16px}
+.pl-plan .bk-panel{padding:16px 18px}
+.pl-plan .bk-panel-h{margin-bottom:10px;gap:12px}
+.pl-plan .bk-panel-h h2{font-size:19px}
+.pl-plan .pl-card{gap:8px}
+.pl-plan .pl-card h2{font-size:16px}
+
+/* summary: smaller title and total, so the plan isn't pushed down */
+.pl-plan .pl-summary-top{gap:12px 24px}
+.pl-plan .pl-summary h1{font-size:clamp(26px,calc(2.4vw / var(--bk-zoom)),34px);margin-top:2px}
+.pl-plan .pl-summary .bk-greet{margin-top:2px;font-size:15px}
+.pl-plan .pl-total{font-size:26px}
+.pl-plan .pl-budget{gap:4px}
+.pl-plan .pl-facts{margin-top:12px;padding-top:10px;gap:6px}
+.pl-plan .pl-heads{margin-top:10px;padding:8px 12px}
+
+/* map | plan, weather, bookings, cost */
+.pl-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.pl-mapcol{position:sticky;top:16px;display:flex;height:calc(100vh / var(--bk-zoom) - 120px);min-height:480px;max-height:900px}
+.pl-mapcol .pl-map{flex:1;min-height:0}
+.pl-main{min-width:0}
+
+/* day by day: tighter rows */
+.pl-plan .pl-days-body{gap:12px}
+.pl-plan .pl-days-list{flex:1 1 100%;min-width:0}
+.pl-plan .pl-tl ol{gap:0}
+.pl-plan .pl-row{padding:6px 8px;min-height:40px;gap:10px;grid-template-columns:52px 26px minmax(0,1fr)}
+.pl-plan .pl-kind{width:26px;height:26px}
+.pl-plan .pl-time{padding-top:4px;font-size:13.5px}
+.pl-plan .pl-what{gap:0;padding-top:2px;line-height:1.35}
+.pl-plan .pl-what b{font-size:14.5px}
+.pl-plan .pl-more{margin:2px 8px 0;min-height:36px}
+.pl-plan .pl-backup{margin-top:6px;padding:0 8px;font-size:13.5px}
+
+/* weather: smaller icons, one compact row */
+.pl-plan .pl-wx{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.pl-plan .pl-wx-day{flex-direction:row;justify-content:center;gap:8px;padding:8px 6px}
+.pl-plan .pl-wx-day b{font-size:15px}
+.pl-plan .pl-tip{font-size:13px;line-height:1.4}
+
+/* bookings and cost */
+.pl-plan .pl-pair{gap:16px}
+.pl-plan .pl-line{font-size:15px}
+.pl-plan .pl-alts{padding-top:8px;gap:6px}
+.pl-plan .pl-costs th,.pl-plan .pl-costs td{padding:4px 0}
+.pl-plan .pl-costs td{padding-left:8px}
+.pl-plan .pl-costs thead th:not(:first-child){text-align:right}
+.pl-plan .pl-costs thead th{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pl-plan .pl-costs tbody tr:last-child :is(th,td){border-bottom:0}
+.pl-plan .pl-costs tfoot :is(th,td){padding-top:6px;border-top:1px solid var(--line)}
+.pl-plan .pl-sources{margin-top:2px}
+
+/* worth seeing + good to know, side by side */
+.pl-extras{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start} /* lines up with .pl-layout */
+.pl-plan .pl-place{padding:7px 0;gap:10px}
+.pl-plan .pl-place img,.pl-plan .pl-photo{width:60px;height:46px;border-radius:8px}
+.pl-plan .pl-what small{overflow-wrap:anywhere}
+.pl-plan .pl-tips{gap:5px;font-size:13.5px;line-height:1.45}
+
+/* narrower screens: one column, the map above the plan at a fixed height */
+@media (max-width:1100px){
+  .pl-layout{grid-template-columns:1fr}
+  .pl-mapcol{position:static;height:400px;min-height:0}
+}
+@media (max-width:860px){.pl-extras{grid-template-columns:1fr}}
+
+/* Locked plan: the cart */
+.pl-cart{margin-bottom:16px;border:1px solid var(--blue, #2f6fed);display:flex;flex-direction:column;gap:12px}
+.pl-cart-top{display:flex;align-items:center;gap:12px}
+.pl-cart-top h2{margin:0;font-size:18px}
+.pl-cart-items{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.pl-cart-items li{display:grid;grid-template-columns:22px minmax(0,1fr) auto auto;gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.pl-cart-items li.out{opacity:.55}
+.pl-cart-items li.out .pl-cart-price{text-decoration:line-through}
+.pl-cart-what{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pl-cart-what small{color:var(--ink-2)}
+.pl-cart-price{font-weight:600;white-space:nowrap}
+.pl-cart-total{display:flex;justify-content:space-between;align-items:baseline;padding-top:12px;border-top:1px solid var(--line);font-size:17px}
+.pl-cart-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.pl-changes{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+@media (max-width:767px){.pl-cart-items li{grid-template-columns:20px minmax(0,1fr) auto}.pl-cart-items li .bk-link{grid-column:2}.pl-cart-actions{justify-content:stretch}.pl-cart-actions>*{flex:1}}
+
+/* chat (refine bar): a little more room around and inside it */
+.pl-plan .pl-refine{margin-top:12px;padding:18px 22px 18px 24px;gap:14px 18px}
+.pl-plan .pl-refine .pl-composer{margin-top:2px}

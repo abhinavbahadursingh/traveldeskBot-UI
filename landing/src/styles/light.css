@@ -150,5 +150,15 @@ html[data-theme="light"] .cta-form .btn-primary{background:#2a1638;color:#fff}
 html[data-theme="light"] .cta-form:focus-within{box-shadow:0 0 0 3px rgba(42,22,56,.2)}
 
 /* ---------- footer ---------- */
-html[data-theme="light"] .wordmark{color:var(--ink)}
-html[data-theme="light"] .socials a{background:rgba(255,255,255,.6)}
+/* Light footer: sits on the page's #EEF4FB. Contrast there: ink 17:1, links 7.2:1, headings 4.8:1,
+   Wayvik Teal 4.5:1 (mint is too pale on light), navy on saffron 7.5:1. */
+html[data-theme="light"] .foot{--ink:#0B1026;--ink-2:#4B5062;--ink-3:#666B7B;--grey-2:#666B7B;--mint:#0E7C7B;--teal:#0E7C7B;
+  --rule:rgba(11,16,38,.12);--glass-line:rgba(11,16,38,.16);color:var(--ink)}
+html[data-theme="light"] .foot-logo-dark{display:none}
+html[data-theme="light"] .foot-logo-light{display:block}
+html[data-theme="light"] .foot :is(.foot-news-form input,.foot-lang select,.foot-store){background-color:rgba(255,255,255,.7)}
+html[data-theme="light"] .foot-lang select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234B5062' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+html[data-theme="light"] .foot-news-note.bad{color:#B42318}
+html[data-theme="light"] .foot-news-form input[aria-invalid="true"]{border-color:#B42318}
+html[data-theme="light"] .socials a:hover svg,html[data-theme="light"] .socials a:focus-visible svg{stroke:#0B1026}
+html[data-theme="light"] .wordmark{color:#0B1026}

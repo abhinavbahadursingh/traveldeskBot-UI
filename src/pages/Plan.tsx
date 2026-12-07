@@ -1,27 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import * as bookings from '../services/bookings';
-import { getUserSession, setSignInHandler, type UserSession } from '../services/book';
+import { getTravellers, getUserSession, setSignInHandler, type Traveller, type UserSession } from '../services/book';
 import { PlanError, understandTrip, type InputMode, type Plan as PlanData, type PlanFact, type PlanFlight } from '../services/plan';
 import { answersFromHeard } from '../lib/tripQuestions';
 import { tripData, type UpcomingTrip } from '../lib/tripData';
 import { bookRequest, refineChips } from '../lib/planView';
+import { planCommand, type PlanCommand } from '../lib/planCommands';
+import { fmt } from '../lib/format';
 import { loadDraft, saveDraft } from '../lib/bookDraft';
 import { EMPTY_TRIP } from '../lib/trip';
 import { useSpeech } from '../lib/useSpeech';
 import { usePlan } from '../lib/usePlan';
 import { VOICE_ERROR_TEXT, type VoiceErrorCode } from '../voice/voiceInput';
-import * as voiceOut from '../voice/voiceOutput';
 import { loadVoiceSettings, saveVoiceSettings, type VoiceSettings } from '../voice/settings';
 import { BookNav } from './book/BookNav';
 import { SignInDialog } from './book/SignInDialog';
-import { initials } from './book/people';
 import { Clarify, Idle, Planning, type VoiceUi } from './plan/VoiceStage';
-import type { HeardStart } from './plan/TripQuestions';
+import { forgetQuestionProgress, type HeardStart } from './plan/TripQuestions';
 import type { MicState } from './plan/Composer';
 import { ConfirmBooking } from './plan/ConfirmBooking';
+import { CartCard, LockedChange } from './plan/CartCard';
 import { DayByDay } from './plan/DayByDay';
-import { CostCard, FlightsCard, PlacesCard, StayCard, SummaryCard, TipsCard, WeatherCard } from './plan/PlanCards';
+import { PlanMap } from './plan/PlanMap';
+import { CostCard, FlightsCard, PlacesCard, StayCard, SummaryCard, TipsCard, WeatherCard, type PlanAction } from './plan/PlanCards';
 import { RefineBar } from './plan/RefineBar';
 import { MobilePlan } from './plan/MobilePlan';
 import '../styles/book.css';
@@ -44,6 +46,44 @@ function usePhone(): boolean {
   return on;
 }
 
+/** The trip on the Plan page, kept for this browser (localStorage) for LAST_TRIP_HOURS. */
+const LAST_TRIP = 'wayvik-plan-last';
+const LAST_TRIP_HOURS = 24;
+interface LastTrip { id: string; user: string; request: string; at: number }
+function readLastTrip(user: string | undefined): LastTrip | null {
+  try {
+    const t = JSON.parse(localStorage.getItem(LAST_TRIP) || 'null') as LastTrip | null;
+    if (!t || !user || t.user !== user || typeof t.id !== 'string' || Date.now() - t.at > LAST_TRIP_HOURS * 3600_000) return null;
+    return t;
+  } catch { return null; }
+}
+function saveLastTrip(t: LastTrip) {
+  try { localStorage.setItem(LAST_TRIP, JSON.stringify(t)); } catch { /* storage full or blocked */ }
+}
+function forgetLastTrip() {
+  try { localStorage.removeItem(LAST_TRIP); } catch { /* blocked */ }
+}
+
+/** Before a trip starts (typing, the request being read, the questions), kept for this browser tab,
+ *  so leaving for another page and coming back carries on where it was. */
+const PENDING = 'wayvik-plan-pending';
+interface Pending { user: string; draft: string; heard: HeardStart | null; reading: string | null }
+function readPending(user: string | undefined): Pending | null {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(PENDING) || 'null') as Pending | null;
+    return p && user && p.user === user ? p : null;
+  } catch { return null; }
+}
+function savePending(p: Pending | null) {
+  try {
+    if (p && (p.draft || p.heard || p.reading)) sessionStorage.setItem(PENDING, JSON.stringify(p));
+    else sessionStorage.removeItem(PENDING);
+  } catch { /* storage blocked */ }
+}
+/** Reads of a request in flight or finished but not yet shown, by text: a page that left while
+ *  one ran picks up the same answer when it comes back, instead of asking the model again. */
+const reads = new Map<string, Promise<Awaited<ReturnType<typeof understandTrip>>>>();
+
 export default function Plan() {
   const navigate = useNavigate();
   const { tripId: routeTrip } = useParams();
@@ -51,8 +91,14 @@ export default function Plan() {
   const [session, setSession] = useState<UserSession | null>(getUserSession);
   // Nobody signed in: the sign-in window opens by itself (the planner works for a signed-in traveller).
   const [signingIn, setSigningIn] = useState<string | null>(() => (getUserSession() ? null : 'Sign in to plan and book a trip.'));
-  const [draft, setDraft] = useState('');
-  const [request, setRequest] = useState(''); // what's being planned, as said or typed
+  // Each traveller plans under their own ID: switching means signing in as them, and their plans are theirs alone.
+  const [travellers, setTravellers] = useState<Traveller[]>([]);
+  const [switching, setSwitching] = useState<{ id: string; reason: string } | null>(null);
+  const [pending] = useState(() => (routeTrip ? null : readPending(getUserSession()?.user)));
+  const [draft, setDraft] = useState(() => pending?.draft ?? '');
+  // Last trip planned in this browser (see LAST_TRIP): /plan reopens it, and its request comes back.
+  const [lastTrip] = useState(() => readLastTrip(getUserSession()?.user));
+  const [request, setRequest] = useState(() => (lastTrip && (!routeTrip || routeTrip === lastTrip.id) ? lastTrip.request : '')); // what's being planned, as said or typed
   const [voiceNote, setVoiceNote] = useState<string | null>(null); // idle/clarify: a voice problem
   const [day, setDay] = useState(0);
   const [sel, setSel] = useState(0);
@@ -61,6 +107,9 @@ export default function Plan() {
   const [sentMode, setSentMode] = useState<InputMode>('text'); // how the request in flight was made
   const [planByVoice, setPlanByVoice] = useState(false); // the plan's last change was spoken
   const [confirming, setConfirming] = useState(false);
+  const [confirmByVoice, setConfirmByVoice] = useState(false);
+  // A change asked for while the plan is locked: made once the traveller unlocks.
+  const [lockedChange, setLockedChange] = useState<{ text: string; run: () => void } | null>(null);
   const spoken = useRef(false); // the words in the box came from the mic (maybe corrected by hand)
   const previous = useRef(''); // the box before the mic cleared it: back if nothing is heard
   const lastMode = useRef<InputMode>('text');
@@ -70,13 +119,12 @@ export default function Plan() {
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
-  /** A finished plan: spoken requests hear the planner's reply, when replies are on. */
+  /** A finished plan. */
   const onPlan = useCallback((p: PlanData) => {
     const mode = lastMode.current;
     setPlanByVoice(mode === 'voice');
     setDay((d) => Math.min(d, Math.max(0, p.days.length - 1)));
     setSel(0);
-    if (mode === 'voice' && settingsRef.current.speak && p.reply) voiceOut.speak(p.reply, settingsRef.current.lang);
   }, []);
   const planner = usePlan(onPlan);
   const { plan, busy, question } = planner;
@@ -86,7 +134,25 @@ export default function Plan() {
   const setReply = planner.setReply;
 
   useEffect(() => { document.title = 'Wayvik — Plan a trip'; }, []);
-  useEffect(() => () => voiceOut.cancel(), []);
+
+  // The trip being planned is remembered, so leaving the page (another page of the site, a reload,
+  // a new tab) and coming back to /plan reopens it: the service keeps planning meanwhile and the
+  // page picks the results up. Starting a new trip or switching traveller forgets it.
+  useEffect(() => {
+    // On arrival, and after signing in (a new tab starts signed out): reopen the remembered trip.
+    if (routeTrip || planner.tripId || !session) return;
+    const t = lastTrip?.user === session.user ? lastTrip : readLastTrip(session.user);
+    if (!t) return;
+    setRequest(t.request);
+    navigate('/plan/' + t.id, { replace: true });
+  }, [session?.user]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (planner.tripId && session) saveLastTrip({ id: planner.tripId, user: session.user, request, at: Date.now() });
+  }, [planner.tripId, request]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    // A remembered trip that can't be opened any more (removed, or another ID's): don't try again.
+    if (planner.phase === 'idle' && planner.error && !planner.plan) forgetLastTrip();
+  }, [planner.phase, planner.error, planner.plan]);
 
   // The trip's own address (/plan/<id>): a reload or a shared link opens the same plan.
   const opened = useRef<string | null>(null);
@@ -112,6 +178,14 @@ export default function Plan() {
     return () => setSignInHandler(null);
   }, []);
 
+  // Everyone who can plan, for the switcher in the nav.
+  useEffect(() => {
+    if (!session) return;
+    let alive = true;
+    getTravellers().then((all) => { if (alive) setTravellers(all); }, () => undefined);
+    return () => { alive = false; };
+  }, [session?.user]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // "Next up": the signed-in traveller's soonest trip from the bookings DB.
   useEffect(() => {
     if (!session) return;
@@ -124,7 +198,6 @@ export default function Plan() {
   }, [session?.user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onSettings = useCallback((s: VoiceSettings) => {
-    if (!s.speak) voiceOut.cancel();
     setSettings(s);
     saveVoiceSettings(s);
   }, []);
@@ -149,19 +222,32 @@ export default function Plan() {
 
   // A spoken or typed request is read first (nothing searched), shown to confirm, and
   // only the questions it didn't answer are asked; then the whole trip is planned.
-  const [heardStart, setHeardStart] = useState<HeardStart | null>(null);
+  const [heardStart, setHeardStart] = useState<HeardStart | null>(() => pending?.heard ?? null);
   const [reading, setReading] = useState(false);
+  const [readingText, setReadingText] = useState<string | null>(null);
   const readJob = useRef<AbortController | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
-  const understandFirst = useCallback(async (text: string) => {
-    const mode = takeMode();
+  const understandFirst = useCallback(async (text: string, resumed = false) => {
+    const mode = resumed ? lastMode.current : takeMode();
     readJob.current?.abort();
     const ctl = new AbortController();
     readJob.current = ctl;
     setReading(true);
+    setReadingText(text);
     setVoiceNote(null);
     try {
-      const h = await understandTrip(text, ctl.signal);
+      // Not tied to this page: if the traveller leaves, the read finishes and waits in `reads`.
+      let job = reads.get(text);
+      if (!job) {
+        job = understandTrip(text);
+        reads.set(text, job);
+        job.catch(() => reads.delete(text));
+      }
+      const h = await job;
+      if (!mounted.current) return; // left meanwhile: the answer stays in `reads` for the return
+      reads.delete(text);
       if (ctl.signal.aborted) return;
       setHeardStart({ said: text, ...answersFromHeard(h.heard, h.said) });
       setDraft('');
@@ -171,9 +257,19 @@ export default function Plan() {
       setDraft(text); // nothing lost
       spoken.current = mode === 'voice';
     } finally {
-      if (!ctl.signal.aborted) setReading(false);
+      if (!ctl.signal.aborted && mounted.current) { setReading(false); setReadingText(null); }
     }
-  }, []);  
+  }, []);
+
+  // Keep what's before the trip (box, the reading, the questions' request) for a return visit.
+  useEffect(() => {
+    if (planner.tripId || !session) { if (planner.tripId) savePending(null); return; }
+    savePending({ user: session.user, draft, heard: heardStart, reading: reading ? readingText : null });
+  }, [draft, heardStart, reading, readingText, planner.tripId, session]);
+  // Came back while a request was being read: wait for that same read.
+  useEffect(() => {
+    if (pending?.reading && !pending.heard) void understandFirst(pending.reading, true);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps  
 
   /** Plan the trip: the sentence the questions made (with what was heard folded in). */
   const start = useCallback((text: string) => {
@@ -196,11 +292,45 @@ export default function Plan() {
     void planner.answer(text);
   }, [planner.answer]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Lock, unlock, check out or the stay in/out of the cart, said or typed in the change box. */
+  const command = async (cmd: PlanCommand, mode: InputMode) => {
+    if (!plan) return;
+    const status = plan.status;
+    const locked = status === 'locked';
+    if (plan.booking || status === 'booking' || status === 'booked') {
+      setReply('This trip is already being booked.');
+      return;
+    }
+    if (!plan.owner) { setReply('Only the traveller who planned this trip can lock or book it.'); return; }
+    if (!locked && status !== 'planned') { setReply('Wait for the plan to finish, then lock it.'); return; }
+    if (cmd === 'unlock') {
+      if (locked) void planner.unlock(); else setReply('Your plan isn’t locked. Tell me what to change.');
+    } else if (cmd === 'lock') {
+      if (locked) setReply('Your plan is already locked. Check out when you’re ready, or say “unlock” to change it.');
+      else void planner.lock();
+    } else if (cmd === 'checkout') {
+      // Booking spends money: it is always confirmed on a card, never done straight from the box.
+      if (locked || await planner.lock()) { setConfirmByVoice(mode === 'voice' || planByVoice); setConfirming(true); }
+    } else {
+      const keep = cmd === 'keep_stay';
+      if (!plan.stay) { setReply('This plan has no stay to ' + (keep ? 'add.' : 'remove.')); return; }
+      if (locked || await planner.lock()) void planner.cartItem('stay', keep);
+    }
+  };
+
   const refine = useCallback((text: string) => {
     if (!plan) return;
-    takeMode();
+    const mode = takeMode();
     setDraft('');
     setConfirming(false);
+    setLockedChange(null);
+    const cmd = planCommand(text);
+    if (cmd) { void command(cmd, mode); return; }
+    if (plan.status === 'locked') {
+      setReply('Your plan is locked.');
+      setLockedChange({ text, run: () => void planner.refine(text) });
+      return;
+    }
     void planner.refine(text);
   }, [plan, planner.refine]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -241,7 +371,6 @@ export default function Plan() {
   const toggleMic = useCallback(() => {
     if (speech.listening) { speech.stop(); return; }
     if (stage === 'planning' || busy) return;
-    voiceOut.cancel(); // never talk over the traveller
     setVoiceNote(null);
     setConfirming(false);
     previous.current = draft;
@@ -267,15 +396,16 @@ export default function Plan() {
   }, [toggleMic, cancelVoice, speech.listening, voiceOff]);
 
   const mic: MicState = speech.listening ? 'listening' : reading || ((busy || stage === 'planning') && sentMode === 'voice') ? 'processing' : 'idle';
-  const voice: VoiceUi = { mic, off: voiceOff, settings, onSettings, canSpeak: voiceOut.speechOutputSupported() };
+  const voice: VoiceUi = { mic, off: voiceOff, settings, onSettings };
 
   /* ---- plan actions ---- */
 
   const reset = () => {
     speech.cancel();
-    voiceOut.cancel();
     spoken.current = false;
     planner.reset();
+    forgetLastTrip();
+    forgetQuestionProgress();
     readJob.current?.abort();
     setReading(false);
     setHeardStart(null);
@@ -297,18 +427,37 @@ export default function Plan() {
     ? askToChange('', 'You asked for ' + f.label + '. Say it differently to change it.')
     : askToChange('Instead of ' + f.label + ', ', 'I assumed ' + f.label + '. Tell me what you’d prefer.'));
 
-  const onPick = (f: PlanFlight) => { lastMode.current = 'text'; void planner.choose(f.id); };
+  /** A change to a locked plan waits for the traveller to unlock it. */
+  const whenUnlocked = (text: string, run: () => void) => {
+    if (plan?.status === 'locked') { setReply('Your plan is locked.'); setLockedChange({ text, run }); } else run();
+  };
+  const onPick = (f: PlanFlight) => {
+    lastMode.current = 'text';
+    whenUnlocked('Switch to ' + f.name, () => void planner.choose(f.id));
+  };
   const onDrop = (accept: boolean) => {
     lastMode.current = 'text';
-    if (accept && plan?.priceDrop) void planner.choose(plan.priceDrop.flightId);
+    const drop = plan?.priceDrop;
+    if (accept && drop) whenUnlocked('Switch to the cheaper fare', () => void planner.choose(drop.flightId));
     else void planner.keep();
   };
+  const unlockAndChange = async () => {
+    const change = lockedChange;
+    setLockedChange(null);
+    if (change && await planner.unlock()) change.run();
+  };
+  const lockedCard = lockedChange && plan?.status === 'locked' && (
+    <LockedChange change={lockedChange.text} onUnlock={() => void unlockAndChange()} onKeep={() => { setLockedChange(null); setReply('Kept locked. Your cart is unchanged.'); }} />
+  );
   const onChip = (c: string) => { spoken.current = false; refine(c); };
   const onHold = () => { lastMode.current = 'text'; void planner.hold(); };
 
-  // Book everything: the flight is booked through the normal flow (checks, approvals, payment);
-  // the stay follows once LetsFG allows it (24 hours after the ticket).
-  const canBook = !!plan && !!session && plan.owner && plan.status === 'planned' && plan.flights.length > 0 && !busy && !plan.booking;
+  // Lock the plan (fare re-checked, the plan becomes a cart), then check out the cart: the flight is
+  // booked through the normal flow (checks, approvals, payment); the stay follows once LetsFG allows
+  // it (24 hours after the ticket).
+  const mine = !!plan && !!session && plan.owner && !plan.booking && !busy;
+  const canLock = mine && plan!.status === 'planned' && plan!.flights.length > 0;
+  const canBook = mine && plan!.status === 'locked';
   /** Missing passenger details: Book a trip has the form, so the flight request goes there. */
   const handOff = () => {
     const handoff = plan ? bookRequest(plan) : '';
@@ -324,19 +473,35 @@ export default function Plan() {
   const bookNow = async () => {
     if (!canBook) return;
     setConfirming(false);
-    voiceOut.cancel();
     if ((await planner.book()) === 'needs') handOff();
   };
   // A plan made or last changed by voice is confirmed on a card first: a misheard city or date shows there.
   const book = () => {
     if (!canBook) return;
-    if (planByVoice) setConfirming(true); else void bookNow();
+    if (planByVoice) { setConfirmByVoice(true); setConfirming(true); } else void bookNow();
   };
+  const lockNow = () => { if (canLock) { setLockedChange(null); void planner.lock(); } };
+  const action: PlanAction = plan?.booking || plan?.status === 'booking'
+    ? { label: 'Booking…', icon: 'arrowRight', onClick: () => undefined, disabled: true }
+    : plan?.status === 'locked'
+      ? { label: 'Check out' + (plan.cart?.total != null ? ' · ' + fmt(plan.cart.total) : ''), icon: 'arrowRight', onClick: book, disabled: !canBook }
+      : { label: 'Lock plan & review cart', icon: 'lock', onClick: lockNow, disabled: !canLock };
   const confirmCard = confirming && plan && canBook && (
     <ConfirmBooking
       plan={plan}
+      byVoice={confirmByVoice}
       onConfirm={() => void bookNow()}
-      onEdit={() => askToChange('', 'What should I change before booking?')}
+      onEdit={() => { setConfirming(false); setReply('Not booked. Your cart stays as it is.'); }}
+    />
+  );
+  const cartCard = plan?.cart && (
+    <CartCard
+      plan={plan}
+      busy={busy}
+      editable={!!plan.owner && plan.status === 'locked' && !plan.booking}
+      onItem={(id, included) => void planner.cartItem(id, included)}
+      onUnlock={() => { setConfirming(false); void planner.unlock(); }}
+      onCheckout={book}
     />
   );
 
@@ -344,17 +509,20 @@ export default function Plan() {
   const pickDay = (i: number) => { setDay(i); setSel(0); };
   const selectedDate = plan?.days[day]?.date ?? '';
 
-  const right = (
-    <>
-      {stage !== 'idle' && <button type="button" className="bk-chip" onClick={reset}>New trip</button>}
-      {session && (
-        <span className="bk-user" title={'Signed in as ' + session.username}>
-          <span className="bk-avatar" aria-hidden="true">{initials(session.username).charAt(0)}</span>
-          {session.username}
-        </span>
-      )}
-    </>
-  );
+  const newTrip = stage !== 'idle' && <button type="button" className="bk-chip" onClick={reset}>New trip</button>;
+
+  /** Switch ID: the picker stays on the current traveller until the new one signs in. */
+  const chooseUser = (id: string) => {
+    if (!session || id === session.user) return;
+    const who = travellers.find((t) => t.id === id);
+    setSwitching({ id, reason: 'To plan as ' + (who?.name || 'this traveller') + ', sign in with their name and password. Your plan stays with your ID.' });
+  };
+  const switched = (s: UserSession) => {
+    setSwitching(null);
+    setNext(null);
+    setSession(s);
+    reset(); // the open plan belongs to the previous ID: start clean as the new traveller
+  };
 
   return (
     <div className="bk-page pl-page" id="top">
@@ -365,8 +533,26 @@ export default function Plan() {
             onSignedIn={(s) => { setSession(s); setSigningIn(null); }}
           />
         )}
+        {switching && travellers.some((t) => t.id === switching.id) && (
+          <SignInDialog
+            key={switching.id}
+            traveller={travellers.find((t) => t.id === switching.id)!}
+            travellers={travellers}
+            reason={switching.reason}
+            onCancel={() => setSwitching(null)}
+            onSignedIn={switched}
+          />
+        )}
         {/* phone plan view: the compact header card (with its back button) stands in for the nav */}
-        {!(phone && stage === 'plan') && <BookNav active="plan" right={right} />}
+        {!(phone && stage === 'plan') && (
+          <BookNav
+            active="plan"
+            before={newTrip}
+            travellers={travellers.length ? travellers : session ? [{ id: session.user, name: session.username, ready: true, problems: '' }] : []}
+            user={session?.user ?? ''}
+            onUser={chooseUser}
+          />
+        )}
 
         {stage === 'idle' && (
           <Idle
@@ -394,7 +580,9 @@ export default function Plan() {
 
         {stage === 'plan' && plan && (phone ? (
           <>
+            {lockedCard}
             {confirmCard}
+            {cartCard}
             <MobilePlan
               ref={changeInput}
               plan={plan}
@@ -408,8 +596,7 @@ export default function Plan() {
               onSend={(t) => refine(t)}
               onChip={onChip}
               onMic={toggleMic}
-              onBook={book}
-              canBook={canBook}
+              action={action}
               onNew={reset}
               onPick={onPick}
               onDrop={onDrop}
@@ -420,23 +607,28 @@ export default function Plan() {
           </>
         ) : (
           <div className="pl-plan fade">
+            {lockedCard}
             {confirmCard}
-            <SummaryCard plan={plan} onBook={book} canBook={canBook} onFact={onFact} />
-            <div className="bk-grid pl-grid">
-              <main className="bk-col">
-                <DayByDay days={plan.days} day={day} onDay={pickDay} sel={sel} onSel={setSel} />
+            {cartCard}
+            <SummaryCard plan={plan} action={action} onFact={onFact} />
+            <div className="pl-layout">
+              <div className="pl-mapcol">
+                <PlanMap items={plan.days[day]?.items ?? []} selected={sel} onSelect={setSel} />
+              </div>
+              <main className="bk-col pl-main">
+                <DayByDay days={plan.days} day={day} onDay={pickDay} sel={sel} onSel={setSel} showMap={false} />
+                <WeatherCard weather={plan.weather} place={plan.trip.destination} tip="" note={plan.weatherNote} selectedDate={selectedDate} />
                 <div className="pl-pair" aria-label="Bookings">
                   <FlightsCard plan={plan} busy={busy} onPick={onPick} onDrop={onDrop} onHold={onHold} />
                   <StayCard stay={plan.stay} held={!!plan.hold} onChange={() => askToChange('Change the stay: ', 'What kind of stay would you like instead?')} />
                 </div>
-              </main>
-              <aside className="bk-col" aria-label="Trip notes">
                 <CostCard plan={plan} />
-                <WeatherCard weather={plan.weather} place={plan.trip.destination} tip="" note={plan.weatherNote} selectedDate={selectedDate} />
-                <PlacesCard places={plan.places} />
-                <TipsCard tips={plan.tips} />
-              </aside>
+              </main>
             </div>
+            <aside className="pl-extras" aria-label="Trip notes">
+              <PlacesCard places={plan.places} />
+              <TipsCard tips={plan.tips} />
+            </aside>
             {plan.owner && <RefineBar
               ref={changeInput}
               reply={reply}

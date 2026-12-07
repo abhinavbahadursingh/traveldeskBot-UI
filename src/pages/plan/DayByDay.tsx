@@ -1,6 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Icon, type IconName } from '../../components/ui/Icon';
-import { dayTab, duration } from '../../lib/planView';
+import { dayTab, duration, mapStops } from '../../lib/planView';
 import type { ItemType, PlanDay, PlanItem } from '../../services/plan';
 import { PlanMap } from './PlanMap';
 
@@ -59,6 +59,7 @@ interface TimelineProps {
 export function Timeline({ items, sel, onSel, compact = false }: TimelineProps) {
   const [all, setAll] = useState(false);
   const shown = all ? items : items.slice(0, SHOWN);
+  const nums = mapStops(items).numbers; // the same numbers as the map's pins
   if (!items.length) return <p className="bk-empty">Nothing planned for this day yet.</p>;
   return (
     <div className={'pl-tl' + (compact ? ' compact' : '')}>
@@ -67,7 +68,10 @@ export function Timeline({ items, sel, onSel, compact = false }: TimelineProps) 
           const body = (
             <>
               <span className="pl-time">{it.time}</span>
-              <span className={'pl-kind ' + it.type} title={KIND[it.type]}><Icon name={ICON[it.type]} size={14} /><span className="sr-only">{KIND[it.type]}</span></span>
+              <span className={'pl-kind ' + it.type} title={KIND[it.type] + (nums[i] ? ', stop ' + nums[i] + ' on the map' : '')}>
+                <Icon name={ICON[it.type]} size={14} /><span className="sr-only">{KIND[it.type]}{nums[i] ? ', stop ' + nums[i] : ''}</span>
+                {nums[i] != null && <span className="pl-num" aria-hidden="true">{nums[i]}</span>}
+              </span>
               <span className="pl-what">
                 <b>{it.title}{it.added && <span className="bk-you">Added</span>}</b>
                 {(it.sub || it.minutes) && <small>{[it.sub, duration(it.minutes)].filter(Boolean).join(' · ')}</small>}
@@ -104,9 +108,11 @@ interface Props {
   onDay: (i: number) => void;
   sel: number;
   onSel: (i: number) => void;
+  /** false: the page shows the map on its own (wide screens put it in a column of its own). */
+  showMap?: boolean;
 }
 
-export function DayByDay({ days, day, onDay, sel, onSel }: Props) {
+export function DayByDay({ days, day, onDay, sel, onSel, showMap = true }: Props) {
   const items = days[day]?.items ?? [];
   return (
     <section className="bk-panel pl-days" aria-labelledby="pl-days-h">
@@ -116,11 +122,11 @@ export function DayByDay({ days, day, onDay, sel, onSel }: Props) {
       </div>
       {days.length ? (
         <div className="pl-days-body" id="pl-day-panel" role={days.length > 1 ? 'tabpanel' : undefined} aria-labelledby={days.length > 1 ? 'pl-day-tab-' + day : undefined}>
-          <div>
+          <div className="pl-days-list">
             <Timeline key={day} items={items} sel={sel} onSel={onSel} />
             <Backup text={days[day]?.backup} />
           </div>
-          <PlanMap items={items} selected={sel} onSelect={onSel} />
+          {showMap && <PlanMap items={items} selected={sel} onSelect={onSel} />}
         </div>
       ) : <p className="bk-empty">The planner sent no days for this trip.</p>}
     </section>
