@@ -1,7 +1,6 @@
 import { forwardRef, useState } from 'react';
 import { Icon } from '../../components/ui/Icon';
 import { deg, routeTitle, tripLine, weekday } from '../../lib/planView';
-import { fmt } from '../../lib/format';
 import type { Plan, PlanFlight } from '../../services/plan';
 import { Composer } from './Composer';
 import { Backup, DayTabs, Timeline } from './DayByDay';

@@ -53,3 +53,6 @@ html[data-theme="light"] .dst-nav{background:rgba(244,247,252,.75)}
 html[data-theme="light"] .dst .eyebrow{color:#0369A1}
 html[data-theme="light"] .dst .btn-ghost{color:var(--ink);background:#fff;border-color:rgba(11,16,38,.15)}
 html[data-theme="light"] .dst-faq summary::after{color:#0369A1}
+/* "Timings change; confirm with the temple before you travel." next to every temple or ceremony time */
+.dst-timing{display:flex;align-items:flex-start;gap:6px;margin:8px 0 0;font-size:13px;line-height:1.45;color:var(--ink-2,inherit);opacity:.9}
+.dst-timing::before{content:"\23F1\FE0E";flex:none}

@@ -387,3 +387,8 @@ button.pl-row:hover{background:rgba(255,255,255,.6)}
 /* Plan page: the note above the box when a package filled it */
 .pl-pkg-note{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink-2);background:var(--blue-soft);border-radius:12px;padding:10px 14px;margin:18px auto 0;max-width:760px}
 .pl-pkg-note a{color:var(--blue)}
+.pl-pkg-note{flex-wrap:wrap}
+.pl-pkg-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface,#fff);border:1px solid var(--line,rgba(0,0,0,.12));border-radius:999px;padding:4px 6px 4px 10px;color:var(--ink)}
+.pl-pkg-x{display:inline-grid;place-items:center;width:24px;height:24px;border:0;border-radius:50%;background:transparent;color:var(--ink-2);cursor:pointer}
+.pl-pkg-x:hover{background:var(--blue-soft);color:var(--ink)}
+.pl-pkg-x:focus-visible{outline:2px solid var(--blue);outline-offset:1px}

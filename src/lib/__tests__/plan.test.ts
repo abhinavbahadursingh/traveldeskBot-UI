@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PlanError, STREAM_STALE_MS, bookPlan, readPlan, refinePlan, startPlan, streamPlan, type StreamEvent } from '../../services/plan';
+import { PlanError, STREAM_STALE_MS, bookPlan, readPlan, refinePlan, startPlan, streamPlan, understandTrip, type StreamEvent } from '../../services/plan';
 import { bookRequest, budgetUse, dateRange, dayTab, duration, packingTip, refineChips, shortRange, sky, tripLine } from '../planView';
 
 // The backend's plan shape (traveldesk-bot plan/shape.py).
@@ -147,6 +147,16 @@ describe('the planner API', () => {
     vi.stubGlobal('fetch', f);
     expect(await startPlan('3 days in Goa')).toBe('t9');
     expect(f).toHaveBeenCalledWith('/api/plan', expect.objectContaining({ method: 'POST', body: JSON.stringify({ text: '3 days in Goa' }) }));
+  });
+
+  it('sends a package by slug, not as text, to the read and the start', async () => {
+    const f = vi.fn(async (u: string) => new Response(JSON.stringify(u.endsWith('/understand') ? { heard: {}, said: [] } : { tripId: 't9' }), { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    await startPlan('From Pune in March', 'shirdi-sai-baba');
+    await understandTrip('From Pune in March', undefined, 'shirdi-sai-baba');
+    const body = { text: 'From Pune in March', package_slug: 'shirdi-sai-baba' };
+    expect(f).toHaveBeenCalledWith('/api/plan', expect.objectContaining({ body: JSON.stringify(body) }));
+    expect(f).toHaveBeenCalledWith('/api/plan/understand', expect.objectContaining({ body: JSON.stringify(body) }));
   });
 
   it('streams each step, split across chunks, and resumes after the last id', async () => {

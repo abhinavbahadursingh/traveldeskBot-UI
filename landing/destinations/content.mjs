@@ -7,11 +7,19 @@
 // times belong in traveldesk-bot plan/sights.py, with their sources.
 //
 // `pkg` is the package slug in traveldesk-bot packages_seed.py: "Plan this trip" opens
-// /plan?package=<pkg>, which fills the planner with that package's request.
+// /plan?package=<pkg>, which starts the planner from that package. `notify: true` (Char Dham,
+// inactive until the planner does multi-city trips) swaps every "Plan this trip" for
+// "Notify me when bookings open", linked to the contact page; there is no backend for it.
+//
+// `timed: true` on a guide, best-time or FAQ block, and `leadTimed` / `itineraryTimed` on a
+// destination: that text mentions a temple or ceremony time (aarti, darshan, a ceremony,
+// opening days). The page shows TIMING_NOTE right after it. Flag every new block that does.
 
 export const DESTINATIONS = [
   {
     slug: 'varanasi',
+    leadTimed: true,
+    itineraryTimed: true,
     name: 'Varanasi',
     region: 'Uttar Pradesh',
     pkg: 'varanasi-kashi-vishwanath-ganga-aarti',
@@ -28,6 +36,7 @@ export const DESTINATIONS = [
       },
       {
         h: 'The evening Ganga aarti',
+        timed: true,
         p: 'Each evening at Dashashwamedh Ghat, a row of priests offers the aarti to the river with large brass lamps, bells and chants. Get there early for a place on the steps, or watch from a boat on the water.',
         verify: 'Held every evening at Dashashwamedh; the lamps, bells and chants described.',
       },
@@ -43,6 +52,7 @@ export const DESTINATIONS = [
       },
     ],
     bestTime: {
+      timed: true,
       p: 'October to March is the most comfortable: cool, dry mornings and clear evenings for the aarti. April to June is very hot. In the monsoon (July to September) the river can rise over the lower ghats, and the aarti sometimes moves higher up.',
       verify: 'Seasons, and the aarti moving during monsoon floods.',
     },
@@ -54,10 +64,12 @@ export const DESTINATIONS = [
     faq: [
       {
         q: 'How many days do I need in Varanasi?',
+        timed: true,
         a: 'Two nights is enough for darshan, the evening aarti and a sunrise boat ride. Add a day for Sarnath or a slower pace.',
       },
       {
         q: 'What time is the Ganga aarti?',
+        timed: true,
         a: 'It starts around sunset, so earlier in winter and later in summer, and lasts under an hour. Arrive well before it starts.',
         verify: 'Starts around sunset; lasts under an hour.',
       },
@@ -74,6 +86,8 @@ export const DESTINATIONS = [
   },
   {
     slug: 'tirupati',
+    leadTimed: true,
+    itineraryTimed: true,
     name: 'Tirupati',
     region: 'Andhra Pradesh',
     pkg: 'tirupati-venkateswara-darshan',
@@ -85,6 +99,7 @@ export const DESTINATIONS = [
     guide: [
       {
         h: 'Darshan at Tirumala',
+        timed: true,
         p: 'The temple is run by Tirumala Tirupati Devasthanams (TTD). There is a free darshan queue and paid darshan with a timed slot, which TTD sells online. A slot is the surest way to keep your day predictable.',
         verify: 'Free and paid darshan types; slots sold online by TTD.',
       },
@@ -105,6 +120,7 @@ export const DESTINATIONS = [
       },
     ],
     bestTime: {
+      timed: true,
       p: 'September to February is cooler and easier for long queues. The temple is busiest at festival times such as Brahmotsavam, on weekends and in school holidays, so book a slot early for those dates.',
       verify: 'Seasons; Brahmotsavam and weekends as the busiest times.',
     },
@@ -116,11 +132,13 @@ export const DESTINATIONS = [
     faq: [
       {
         q: 'How long does darshan take?',
+        timed: true,
         a: 'With a timed slot it is usually a few hours from entry. The free queue can take much longer on busy days, so keep the whole day free.',
         verify: 'Typical durations with and without a slot.',
       },
       {
         q: 'Do I need to book darshan in advance?',
+        timed: true,
         a: 'For a timed slot, yes: book on TTD’s own website as early as you can. Then plan your flights and stay around it with Wayvik.',
         verify: 'Advance booking on TTD’s website.',
       },
@@ -137,6 +155,8 @@ export const DESTINATIONS = [
   },
   {
     slug: 'amritsar',
+    leadTimed: true,
+    itineraryTimed: true,
     name: 'Amritsar',
     region: 'Punjab',
     pkg: 'amritsar-golden-temple',
@@ -148,6 +168,7 @@ export const DESTINATIONS = [
     guide: [
       {
         h: 'Sri Harmandir Sahib',
+        timed: true,
         p: 'The holiest gurdwara of Sikhism welcomes visitors of every faith. Cover your head, leave your shoes at the counter and wash your feet before you enter. Go early in the morning and again after dark, when the temple is lit up on the water.',
         verify: 'Holiest gurdwara; open to all faiths; head covering, shoes and feet-washing customs.',
       },
@@ -162,6 +183,7 @@ export const DESTINATIONS = [
       },
       {
         h: 'The Attari–Wagah border ceremony',
+        timed: true,
         p: 'Every evening before sunset, the border guards of India and Pakistan lower their flags in a loud, choreographed ceremony. Go early: seats fill up well before it starts.',
         verify: 'Daily before sunset; seats filling early.',
       },
@@ -183,11 +205,13 @@ export const DESTINATIONS = [
       },
       {
         q: 'When is the Palki Sahib ceremony?',
+        timed: true,
         a: 'Twice a day: early in the morning, when the Guru Granth Sahib is carried into the temple, and late at night, when it is carried back. The times shift with the season.',
         verify: 'Twice daily; what is carried; seasonal shifts.',
       },
       {
         q: 'How far is the Wagah border from the temple?',
+        timed: true,
         a: 'Under an hour by road. Leave early enough to be seated before the ceremony starts.',
         verify: 'Drive time.',
       },
@@ -199,6 +223,7 @@ export const DESTINATIONS = [
   },
   {
     slug: 'shirdi',
+    itineraryTimed: true,
     name: 'Shirdi',
     region: 'Maharashtra',
     pkg: 'shirdi-sai-baba',
@@ -210,11 +235,13 @@ export const DESTINATIONS = [
     guide: [
       {
         h: 'The Samadhi Mandir',
+        timed: true,
         p: 'The temple holds Sai Baba’s samadhi and is run by the Shri Saibaba Sansthan Trust. Darshan runs through the day, between the aartis.',
         verify: 'Samadhi in the temple; run by the Sansthan; darshan between aartis.',
       },
       {
         h: 'The daily aartis',
+        timed: true,
         p: 'Four aartis mark the day: Kakad at dawn, Madhyan at midday, Dhoop at sunset and Shej at night. Seats for some of them are limited, so plan which one you want.',
         verify: 'The four aartis and their times of day; limited seats.',
       },
@@ -244,6 +271,7 @@ export const DESTINATIONS = [
       },
       {
         q: 'What are the aarti timings?',
+        timed: true,
         a: 'Kakad aarti is at dawn, Madhyan at midday, Dhoop at sunset and Shej at night. Check the Sansthan’s site for the exact times on your dates.',
         verify: 'Times of day for each aarti.',
       },
@@ -260,10 +288,13 @@ export const DESTINATIONS = [
   },
   {
     slug: 'char-dham',
+    leadTimed: true,
+    itineraryTimed: true,
     name: 'Char Dham',
     region: 'Uttarakhand',
     pkg: 'char-dham-yatra',
     seasonal: true,
+    notify: true, // its package is inactive: needs multi-city planner
     title: 'Char Dham Yatra guide: Yamunotri, Gangotri, Kedarnath, Badrinath | Wayvik',
     description:
       'Plan the Char Dham Yatra in Uttarakhand: the four shrines, when the temples open and close, the treks, registration, the best time to go and answers to common questions.',
@@ -277,6 +308,7 @@ export const DESTINATIONS = [
       },
       {
         h: 'When the temples are open',
+        timed: true,
         p: 'The shrines open in spring and close for winter, usually around Diwali and Bhai Dooj. The exact days are announced each year, so check them before you book.',
         verify: 'Spring opening; closing around Diwali and Bhai Dooj; yearly announcement.',
       },
@@ -292,6 +324,7 @@ export const DESTINATIONS = [
       },
     ],
     bestTime: {
+      timed: true,
       p: 'May–June and September–October are the usual windows. July and August bring the monsoon, with landslides that can close roads for days. The temples are shut through the winter.',
       verify: 'Best windows; monsoon landslides; winter closure.',
     },
@@ -306,7 +339,8 @@ export const DESTINATIONS = [
     faq: [
       {
         q: 'When does the Char Dham Yatra open?',
-        a: 'In spring, on dates the temples’ committees announce each year. Wayvik shows this trip as “opening soon” until the season starts.',
+        timed: true,
+        a: 'In spring, on dates the temples’ committees announce each year. Wayvik can’t book this multi-stop trip yet; ask to be told when bookings open.',
         verify: 'Opening in spring; dates announced yearly.',
       },
       {

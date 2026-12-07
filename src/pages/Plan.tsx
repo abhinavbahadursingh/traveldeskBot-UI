@@ -69,7 +69,9 @@ function forgetLastTrip() {
 /** Before a trip starts (typing, the request being read, the questions), kept for this browser tab,
  *  so leaving for another page and coming back carries on where it was. */
 const PENDING = 'wayvik-plan-pending';
-interface Pending { user: string; draft: string; heard: HeardStart | null; reading: string | null }
+/** The package a trip starts from (/plan?package=<slug>): shown as a chip, sent by slug. */
+interface StartPackage { slug: string; title: string; destinationSlug: string }
+interface Pending { user: string; draft: string; heard: HeardStart | null; reading: string | null; pkg?: StartPackage | null }
 function readPending(user: string | undefined): Pending | null {
   try {
     const p = JSON.parse(sessionStorage.getItem(PENDING) || 'null') as Pending | null;
@@ -78,7 +80,7 @@ function readPending(user: string | undefined): Pending | null {
 }
 function savePending(p: Pending | null) {
   try {
-    if (p && (p.draft || p.heard || p.reading)) sessionStorage.setItem(PENDING, JSON.stringify(p));
+    if (p && (p.draft || p.heard || p.reading || p.pkg)) sessionStorage.setItem(PENDING, JSON.stringify(p));
     else sessionStorage.removeItem(PENDING);
   } catch { /* storage blocked */ }
 }
@@ -137,12 +139,15 @@ export default function Plan() {
 
   useEffect(() => { document.title = 'Wayvik — Plan a trip'; }, []);
 
-  // /plan?package=<slug> ("Plan this trip" on /packages or a destination page): the package's
-  // request goes in the box, ready to send. Nothing else changes: the traveller adds where
-  // from and when, then the usual read → questions → plan → lock → cart → checkout runs.
+  // /plan?package=<slug> ("Plan this trip" on /packages or a destination page): the package
+  // shows as a removable chip above an empty box. Its slug goes with the traveller's words to
+  // the read and the start; the service merges the package's request and settings, the
+  // traveller's words winning. Then the usual questions → plan → lock → cart → checkout runs.
   // Coming from a package, the remembered trip is not reopened on this visit.
   const fromPackage = useRef(routeTrip ? null : new URLSearchParams(window.location.search).get('package'));
-  const [pkgNote, setPkgNote] = useState<{ title: string; destinationSlug: string } | null>(null);
+  const [pkg, setPkgState] = useState<StartPackage | null>(() => pending?.pkg ?? null);
+  const pkgRef = useRef(pkg);
+  const setPkg = (p: StartPackage | null) => { pkgRef.current = p; setPkgState(p); };
   useEffect(() => {
     const slug = fromPackage.current;
     if (!slug) return;
@@ -150,8 +155,8 @@ export default function Plan() {
     getPackage(slug, ctl.signal).then(
       (p) => {
         setHeardStart(null);
-        setDraft(p.planText);
-        setPkgNote({ title: p.title, destinationSlug: p.destinationSlug });
+        setDraft('');
+        setPkg({ slug: p.slug, title: p.title, destinationSlug: p.destinationSlug });
         navigate('/plan', { replace: true });
         startInput.current?.focus();
       },
@@ -268,15 +273,17 @@ export default function Plan() {
     setVoiceNote(null);
     try {
       // Not tied to this page: if the traveller leaves, the read finishes and waits in `reads`.
-      let job = reads.get(text);
+      const slug = pkgRef.current?.slug;
+      const key = (slug ? slug + '\n' : '') + text;
+      let job = reads.get(key);
       if (!job) {
-        job = understandTrip(text);
-        reads.set(text, job);
-        job.catch(() => reads.delete(text));
+        job = understandTrip(text, undefined, slug);
+        reads.set(key, job);
+        job.catch(() => reads.delete(key));
       }
       const h = await job;
       if (!mounted.current) return; // left meanwhile: the answer stays in `reads` for the return
-      reads.delete(text);
+      reads.delete(key);
       if (ctl.signal.aborted) return;
       setHeardStart({ said: text, ...answersFromHeard(h.heard, h.said) });
       setDraft('');
@@ -293,8 +300,8 @@ export default function Plan() {
   // Keep what's before the trip (box, the reading, the questions' request) for a return visit.
   useEffect(() => {
     if (planner.tripId || !session) { if (planner.tripId) savePending(null); return; }
-    savePending({ user: session.user, draft, heard: heardStart, reading: reading ? readingText : null });
-  }, [draft, heardStart, reading, readingText, planner.tripId, session]);
+    savePending({ user: session.user, draft, heard: heardStart, reading: reading ? readingText : null, pkg });
+  }, [draft, heardStart, reading, readingText, planner.tripId, session, pkg]);
   // Came back while a request was being read: wait for that same read.
   useEffect(() => {
     if (pending?.reading && !pending.heard) void understandFirst(pending.reading, true);
@@ -309,7 +316,9 @@ export default function Plan() {
     setVoiceNote(null);
     setConfirming(false);
     setDay(0);
-    void planner.start(text);
+    const slug = pkgRef.current?.slug;
+    setPkg(null);
+    void planner.start(text, slug);
   }, [planner.start, heardStart]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** The clarifying answer resumes the same trip, like a reply in a Slack thread. */
@@ -438,9 +447,19 @@ export default function Plan() {
     readJob.current?.abort();
     setReading(false);
     setHeardStart(null);
+    setPkg(null);
     opened.current = null;
     setVoiceNote(null); setDraft(''); setConfirming(false); setRequest('');
     navigate('/plan');
+    setTimeout(() => startInput.current?.focus(), 0);
+  };
+
+  /** The chip's ×: plan without the package. A reading made with it is dropped (it holds the
+   *  package's fields), and what the traveller said goes back in the box. */
+  const removePackage = () => {
+    setPkg(null);
+    if (reading) { readJob.current?.abort(); setReading(false); setDraft(readingText ?? draft); setReadingText(null); }
+    if (heardStart) { setDraft(heardStart.said); setHeardStart(null); }
     setTimeout(() => startInput.current?.focus(), 0);
   };
 
@@ -583,14 +602,22 @@ export default function Plan() {
           />
         )}
 
-        {stage === 'idle' && pkgNote && !heardStart && (
-          <p className="pl-pkg-note" role="status">
-            <Icon name="check" size={15} aria-hidden="true" />
+        {stage === 'idle' && pkg && (
+          <div className="pl-pkg-note" role="status">
+            <span className="pl-pkg-chip">
+              <Icon name="check" size={14} aria-hidden="true" />
+              <b>{pkg.title}</b>
+              <button type="button" className="pl-pkg-x" onClick={removePackage} aria-label={`Remove the package ${pkg.title}`}>
+                <Icon name="close" size={14} aria-hidden="true" />
+              </button>
+            </span>
             <span>
-              Filled in from <b>{pkgNote.title}</b>. Add where you’re leaving from and when, then send.{' '}
+              {heardStart
+                ? 'Planned from this package; what you said comes first.'
+                : 'Add where you’re leaving from, when and who’s going. Your words come first.'}{' '}
               <a href="/packages">Other packages</a>
             </span>
-          </p>
+          </div>
         )}
         {stage === 'idle' && (
           <Idle

@@ -13,7 +13,7 @@ const TYPES: { value: PackageType | ''; label: string }[] = [
   { value: 'holiday', label: 'Holiday' },
 ];
 
-/** Packages: curated trips to start from. Each opens the planner with its request filled in;
+/** Packages: curated trips to start from. Each opens the planner with the package attached;
  *  the planner prices it live, so no card shows a fixed price. */
 export default function Packages() {
   const location = useLocation();
@@ -59,8 +59,8 @@ export default function Packages() {
               <div className="bk-eyebrow">Packages</div>
               <h1>Holiday and pilgrimage trips, ready to plan</h1>
               <p>
-                Pick a trip to start from. Wayvik fills in the planner for you, then checks live flights and
-                stays for your dates. Change anything by typing or speaking before you book.
+                Pick a trip to start from, then tell Wayvik where you’re leaving from and when. It checks live
+                flights and stays for your dates. Change anything by typing or speaking before you book.
               </p>
             </header>
 

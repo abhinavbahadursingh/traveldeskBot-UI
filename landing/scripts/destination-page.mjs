@@ -5,6 +5,11 @@ const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 // JSON inside <script>: never let the text close the tag.
 const json = (v) => JSON.stringify(v, null, 2).replace(/</g, '\\u003c');
+// Shown next to every temple or ceremony time (content.mjs `timed`, `leadTimed`, `itineraryTimed`).
+export const TIMING_NOTE = 'Timings change; confirm with the temple before you travel.';
+const timing = (on, tag = 'p') => (on ? `<${tag} class="dst-timing">${esc(TIMING_NOTE)}</${tag}>` : '');
+// Char Dham: its package is off until the planner does multi-city trips, so no "Plan this trip".
+export const NOTIFY = { text: 'Notify me when bookings open', href: '/help/contact' };
 const verify = (v, pad) => (v ? `${pad}<!-- TODO-VERIFY: ${esc(v).replace(/--/g, '–')} -->\n` : '');
 
 export function jsonLd(d) {
@@ -28,6 +33,10 @@ export function jsonLd(d) {
 
 export function page(d, all) {
   const plan = '/plan?package=' + encodeURIComponent(d.pkg);
+  // The main call to action: plan from the package, or (notify) ask to hear when it opens.
+  const cta = (cls, text = 'Plan this trip') => (d.notify
+    ? `<a class="${cls}" href="${NOTIFY.href}">${NOTIFY.text}</a>`
+    : `<a class="${cls}" href="${plan}" data-app="${plan}">${text}</a>`);
   const others = all.filter((o) => o.slug !== d.slug);
   const claims = [...d.guide, d.bestTime, ...d.faq].filter((c) => c.verify).length;
   return `<!doctype html>
@@ -60,7 +69,7 @@ ${json(jsonLd(d))}
     <a class="dst-brand" href="/"><img src="/wayvik.png" alt="" width="28" height="28" />Wayvik</a>
     <nav aria-label="Main">
       <a href="/packages" data-app="/packages">Packages</a>
-      <a class="btn btn-primary btn-sm" href="${plan}" data-app="${plan}">Plan this trip</a>
+      ${cta('btn btn-primary btn-sm')}
     </nav>
   </header>
 
@@ -69,45 +78,51 @@ ${json(jsonLd(d))}
       <p class="eyebrow">Pilgrimage · ${esc(d.region)}</p>
       <h1>${esc(d.name)}</h1>
       <p class="dst-lead">${esc(d.lead)}</p>
+      ${timing(d.leadTimed)}
       <div class="dst-ctas">
-        <a class="btn btn-primary btn-lg" href="${plan}" data-app="${plan}">${d.seasonal ? 'Plan for the next season' : 'Plan this trip'}</a>
+        ${cta('btn btn-primary btn-lg')}
         <a class="btn btn-ghost btn-lg" href="/packages?type=pilgrimage" data-app="/packages?type=pilgrimage">See all pilgrimage trips</a>
       </div>
-      <p class="dst-note">Wayvik fills in the planner for you and finds live flights and stays for your dates. Change anything before you book; nothing is booked until you check out.</p>
+      <p class="dst-note">${d.notify
+        ? 'Wayvik can’t plan this multi-stop trip yet. Ask to hear when bookings open and we’ll let you know.'
+        : 'Wayvik starts the planner from this trip and finds live flights and stays for your dates. Change anything before you book; nothing is booked until you check out.'}</p>
     </section>
 
     <section class="dst-sec" aria-labelledby="guide-h">
       <h2 id="guide-h">A short guide</h2>
       <div class="dst-guide">
-${d.guide.map((g) => `${verify(g.verify, '        ')}        <article class="glass"><h3>${esc(g.h)}</h3><p>${esc(g.p)}</p></article>`).join('\n')}
+${d.guide.map((g) => `${verify(g.verify, '        ')}        <article class="glass"><h3>${esc(g.h)}</h3><p>${esc(g.p)}</p>${timing(g.timed)}</article>`).join('\n')}
       </div>
     </section>
 
     <section class="dst-sec dst-two" aria-labelledby="when-h">
       <div>
         <h2 id="when-h">Best time to visit</h2>
-${verify(d.bestTime.verify, '        ')}        <p>${esc(d.bestTime.p)}</p>
+${verify(d.bestTime.verify, '        ')}        <p>${esc(d.bestTime.p)}</p>${timing(d.bestTime.timed)}
       </div>
       <div>
         <h2 id="days-h">A suggested plan</h2>
         <ol class="dst-days">
 ${d.itinerary.map((s) => `          <li>${esc(s)}</li>`).join('\n')}
         </ol>
-        <a class="btn btn-ghost btn-sm" href="${plan}" data-app="${plan}">Start from this plan</a>
+        ${timing(d.itineraryTimed)}
+        ${cta('btn btn-ghost btn-sm', 'Start from this plan')}
       </div>
     </section>
 
     <section class="dst-sec" aria-labelledby="faq-h">
       <h2 id="faq-h">Planning questions</h2>
       <div class="dst-faq">
-${d.faq.map((f) => `${verify(f.verify, '        ')}        <details class="glass"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('\n')}
+${d.faq.map((f) => `${verify(f.verify, '        ')}        <details class="glass"><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p>${timing(f.timed)}</details>`).join('\n')}
       </div>
     </section>
 
     <section class="dst-sec dst-cta glass">
       <h2>Ready when you are</h2>
-      <p>Tell Wayvik where you’re leaving from and when. It plans the days, finds flights and a stay, and books each part once you’re happy.</p>
-      <a class="btn btn-primary btn-lg" href="${plan}" data-app="${plan}">Plan this trip</a>
+      <p>${d.notify
+        ? 'The yatra needs a multi-stop plan, which Wayvik is still building. Leave your details and we’ll tell you when you can book it here.'
+        : 'Tell Wayvik where you’re leaving from and when. It plans the days, finds flights and a stay, and books each part once you’re happy.'}</p>
+      ${cta('btn btn-primary btn-lg')}
     </section>
   </main>
 

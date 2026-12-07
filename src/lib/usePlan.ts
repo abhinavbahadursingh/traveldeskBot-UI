@@ -35,7 +35,7 @@ export interface PlanApi {
   reply: string;
   /** A problem before there is a plan (start box / question). */
   error: string | null;
-  start: (text: string) => Promise<void>;
+  start: (text: string, packageSlug?: string) => Promise<void>;
   answer: (text: string) => Promise<void>;
   refine: (text: string) => Promise<void>;
   choose: (flightId: string) => Promise<void>;
@@ -167,13 +167,13 @@ export function usePlan(onPlan?: (p: Plan) => void): PlanApi {
     if (hasPlan.current) setReply(msg); else { setError(msg); setPhase((ph) => (ph === 'planning' ? 'idle' : ph)); }
   };
 
-  const start = useCallback(async (text: string) => {
+  const start = useCallback(async (text: string, packageSlug?: string) => {
     stream.current?.abort();
     hasPlan.current = false;
     last.current = 0;
     setPlan(null); setQuestion(null); setError(null); setSteps(fresh()); setPhase('planning');
     try {
-      const id = await startPlan(text);
+      const id = await startPlan(text, packageSlug);
       setTripId(id);
       void listen(id);
     } catch (e) { fail(e, 'The trip planner couldn’t start.'); }

@@ -1,6 +1,7 @@
 // Holiday and pilgrimage packages (traveldesk-bot web/packages_api.py). Read-only and open:
-// browsing books nothing. A package carries no price; "Plan this trip" opens /plan with
-// its planText and the planner prices it live.
+// browsing books nothing. A package carries no price; "Plan this trip" opens
+// /plan?package=<slug>, which sends the slug with the traveller's own words and the
+// planner merges the two (theirs win) and prices the trip live.
 
 export type PackageType = 'holiday' | 'pilgrimage';
 export const TAG_GROUPS = ['inclusions', 'amenities', 'meal_plan', 'accessibility', 'season'] as const;
@@ -20,7 +21,6 @@ export interface TravelPackage {
   summary: string;
   plannerRequest: string;
   plannerSettings: Record<string, unknown>;
-  planText: string; // what goes in the /plan box
 }
 
 export interface PackageList {

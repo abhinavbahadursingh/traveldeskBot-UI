@@ -312,8 +312,10 @@ async function call(method: 'GET' | 'POST', url: string, body?: unknown, signal?
 
 const path = (id: string, what = '') => '/api/plan/' + encodeURIComponent(id) + (what ? '/' + what : '');
 
-export async function startPlan(text: string): Promise<string> {
-  const r = await call('POST', '/api/plan', { text });
+/** packageSlug: the trip starts from that package (/plan?package=); the service merges its
+ *  request and settings with `text`, the traveller's words winning. */
+export async function startPlan(text: string, packageSlug?: string): Promise<string> {
+  const r = await call('POST', '/api/plan', packageSlug ? { text, package_slug: packageSlug } : { text });
   const id = str(r.tripId);
   if (!id) throw new PlanError('The trip planner didn’t start the trip.');
   return id;
@@ -321,8 +323,8 @@ export async function startPlan(text: string): Promise<string> {
 /** What a spoken or typed request says, read like planning does but with nothing searched:
  *  `heard` = the trip fields, `said` = the fact keys the traveller actually said. */
 export interface Heard { heard: Record<string, unknown>; said: string[] }
-export async function understandTrip(text: string, signal?: AbortSignal): Promise<Heard> {
-  const r = await call('POST', '/api/plan/understand', { text }, signal);
+export async function understandTrip(text: string, signal?: AbortSignal, packageSlug?: string): Promise<Heard> {
+  const r = await call('POST', '/api/plan/understand', packageSlug ? { text, package_slug: packageSlug } : { text }, signal);
   return { heard: obj(r.heard), said: arr(r.said).map(String) };
 }
 
