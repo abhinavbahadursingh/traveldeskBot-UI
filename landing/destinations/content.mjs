@@ -9,11 +9,21 @@
 // `pkg` is the package slug in traveldesk-bot packages_seed.py: "Plan this trip" opens
 // /plan?package=<pkg>, which starts the planner from that package. `notify: true` (Char Dham,
 // inactive until the planner does multi-city trips) swaps every "Plan this trip" for
-// "Notify me when bookings open", linked to the contact page; there is no backend for it.
+// "Notify me when bookings open", an email to CONTACT_EMAIL (NOTIFY_MAILTO); no backend.
 //
 // `timed: true` on a guide, best-time or FAQ block, and `leadTimed` / `itineraryTimed` on a
 // destination: that text mentions a temple or ceremony time (aarti, darshan, a ceremony,
 // opening days). The page shows TIMING_NOTE right after it. Flag every new block that does.
+
+// Wayvik's contact address: the one place it is written. The Char Dham "Notify me" links and
+// the home page footer's "Contact support" (via vite.config.ts) both use it, until a contact
+// page exists.
+export const CONTACT_EMAIL = 'support@yourdomain.com';
+
+const mailto = (subject, body) =>
+  `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}` + (body ? `&body=${encodeURIComponent(body)}` : '');
+export const NOTIFY_MAILTO = mailto('Notify me: Char Dham yatra', 'Name:\nPhone:\nGroup size:\nPreferred month:');
+export const ENQUIRY_MAILTO = mailto('Wayvik enquiry');
 
 export const DESTINATIONS = [
   {

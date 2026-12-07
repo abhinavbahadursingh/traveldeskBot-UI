@@ -8,8 +8,10 @@ const json = (v) => JSON.stringify(v, null, 2).replace(/</g, '\\u003c');
 // Shown next to every temple or ceremony time (content.mjs `timed`, `leadTimed`, `itineraryTimed`).
 export const TIMING_NOTE = 'Timings change; confirm with the temple before you travel.';
 const timing = (on, tag = 'p') => (on ? `<${tag} class="dst-timing">${esc(TIMING_NOTE)}</${tag}>` : '');
+import { NOTIFY_MAILTO } from '../destinations/content.mjs';
+
 // Char Dham: its package is off until the planner does multi-city trips, so no "Plan this trip".
-export const NOTIFY = { text: 'Notify me when bookings open', href: '/help/contact' };
+export const NOTIFY = { text: 'Notify me when bookings open', href: NOTIFY_MAILTO };
 const verify = (v, pad) => (v ? `${pad}<!-- TODO-VERIFY: ${esc(v).replace(/--/g, '–')} -->\n` : '');
 
 export function jsonLd(d) {
@@ -35,7 +37,7 @@ export function page(d, all) {
   const plan = '/plan?package=' + encodeURIComponent(d.pkg);
   // The main call to action: plan from the package, or (notify) ask to hear when it opens.
   const cta = (cls, text = 'Plan this trip') => (d.notify
-    ? `<a class="${cls}" href="${NOTIFY.href}">${NOTIFY.text}</a>`
+    ? `<a class="${cls}" href="${esc(NOTIFY.href)}">${NOTIFY.text}</a>`
     : `<a class="${cls}" href="${plan}" data-app="${plan}">${text}</a>`);
   const others = all.filter((o) => o.slug !== d.slug);
   const claims = [...d.guide, d.bestTime, ...d.faq].filter((c) => c.verify).length;
@@ -84,7 +86,7 @@ ${json(jsonLd(d))}
         <a class="btn btn-ghost btn-lg" href="/packages?type=pilgrimage" data-app="/packages?type=pilgrimage">See all pilgrimage trips</a>
       </div>
       <p class="dst-note">${d.notify
-        ? 'Wayvik can’t plan this multi-stop trip yet. Ask to hear when bookings open and we’ll let you know.'
+        ? 'Wayvik can’t plan this multi-stop trip yet. Email us to hear when bookings open and we’ll let you know.'
         : 'Wayvik starts the planner from this trip and finds live flights and stays for your dates. Change anything before you book; nothing is booked until you check out.'}</p>
     </section>
 
@@ -120,7 +122,7 @@ ${d.faq.map((f) => `${verify(f.verify, '        ')}        <details class="glass
     <section class="dst-sec dst-cta glass">
       <h2>Ready when you are</h2>
       <p>${d.notify
-        ? 'The yatra needs a multi-stop plan, which Wayvik is still building. Leave your details and we’ll tell you when you can book it here.'
+        ? 'The yatra needs a multi-stop plan, which Wayvik is still building. Email us your details and we’ll tell you when you can book it here.'
         : 'Tell Wayvik where you’re leaving from and when. It plans the days, finds flights and a stay, and books each part once you’re happy.'}</p>
       ${cta('btn btn-primary btn-lg')}
     </section>

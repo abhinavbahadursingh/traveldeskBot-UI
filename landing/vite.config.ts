@@ -1,6 +1,7 @@
 import { readdirSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
+import { ENQUIRY_MAILTO } from './destinations/content.mjs';
 
 // The landing page is its own small site. The app's Vite server (../vite.config.ts)
 // serves its build at "/", with its files under /landing/ so they never clash with
@@ -18,6 +19,11 @@ const pages = Object.fromEntries(
 
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/landing/' : '/',
+  // index.html's "Contact support" link: %CONTACT_MAILTO% → the address in content.mjs.
+  plugins: [{
+    name: 'wayvik-contact',
+    transformIndexHtml: (html: string) => html.replaceAll('%CONTACT_MAILTO%', ENQUIRY_MAILTO.replace(/&/g, '&amp;')),
+  }],
   server: { port: 5180 },
   build: {
     target: 'es2020',
