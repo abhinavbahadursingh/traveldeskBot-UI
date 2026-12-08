@@ -230,17 +230,19 @@ export interface ReportBooking {
   id: number;
   kind: string;
   user: string;
-  status: string;
+  status: string; // out | unknown (can't check)
   version: number | null;
   mode: string;
   violations: PolicyViolation[];
+  unchecked?: { rule: string; message: string }[];
   reason: string | null;
   excess_inr: number;
   summary: string;
   created_at: string | null;
 }
-export interface ReportRow { user: string; name: string; month: string; count: number; excess_inr: number; bookings: ReportBooking[] }
-export interface PolicyReport { from: string; to: string; rows: ReportRow[]; total_count: number; total_excess_inr: number }
+/** count / excess_inr: out-of-policy bookings; unchecked_count: bookings some rule couldn't be checked for. */
+export interface ReportRow { user: string; name: string; month: string; count: number; unchecked_count?: number; excess_inr: number; bookings: ReportBooking[] }
+export interface PolicyReport { from: string; to: string; rows: ReportRow[]; total_count: number; total_unchecked?: number; total_excess_inr: number }
 
 const csvCell = (v: unknown) => {
   const s = v == null ? '' : String(v);
@@ -249,15 +251,17 @@ const csvCell = (v: unknown) => {
   return /[",\n]/.test(safe) ? '"' + safe.replace(/"/g, '""') + '"' : safe;
 };
 
-/** One line per out-of-policy booking. */
+/** One line per out-of-policy or can't-check booking. */
 export function reportCsv(report: PolicyReport): string {
-  const head = ['Month', 'Traveller', 'Slack ID', 'Booked at', 'Kind', 'Booking', 'Policy version', 'Mode', 'Violations', 'Reason', 'Over the cap (INR)'];
+  const head = ['Month', 'Traveller', 'Slack ID', 'Booked at', 'Kind', 'Booking', 'Status', 'Policy version', 'Mode', 'Violations', 'Not checked', 'Reason', 'Over the cap (INR)'];
   const lines = [head.map(csvCell).join(',')];
   for (const row of report.rows) {
     for (const b of row.bookings) {
       lines.push([
-        row.month, row.name, row.user, b.created_at ?? '', b.kind, b.summary, b.version ?? '', b.mode,
-        b.violations.map((v) => v.message).join('; '), b.reason ?? '', b.excess_inr,
+        row.month, row.name, row.user, b.created_at ?? '', b.kind, b.summary,
+        b.status === 'unknown' ? 'Can’t check' : 'Out of policy', b.version ?? '', b.mode,
+        b.violations.map((v) => v.message).join('; '), (b.unchecked ?? []).map((v) => v.message).join('; '),
+        b.reason ?? '', b.excess_inr ?? 0,
       ].map(csvCell).join(','));
     }
   }

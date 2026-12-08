@@ -10,8 +10,8 @@ import '../styles/book.css';
 
 const month = (d: Date) => d.toISOString().slice(0, 7);
 
-/** /settings/policy/report: out-of-policy bookings by person and month, with reasons and the
- *  spend over the cap; CSV export. Admins only (the service checks). */
+/** /settings/policy/report: out-of-policy and can't-check bookings by person and month, with
+ *  reasons and the spend over the cap; CSV export. Admins only (the service checks). */
 export default function PolicyReport() {
   const { session, signingIn, signedIn } = useSignedIn('Sign in as a travel admin to see the policy report.');
   const now = new Date();
@@ -51,7 +51,7 @@ export default function PolicyReport() {
             <div>
               <div className="bk-eyebrow">Settings · Travel policy</div>
               <h1>Out-of-policy bookings</h1>
-              <p>By traveller and month, with their reasons and what was spent over the cap.</p>
+              <p>By traveller and month, with their reasons and what was spent over the cap. “Can’t check”: bookings some rule couldn’t be checked for (the offer lacked the data).</p>
             </div>
             <Link className="bk-sec" to="/settings/policy">← Policy</Link>
           </header>
@@ -66,24 +66,24 @@ export default function PolicyReport() {
           {error && <p className={error.includes('admin') ? 'sp-banner' : 'bk-err'} role="alert">{error}</p>}
           {report && (
             <section className="sp-card" aria-live="polite">
-              <p><b>{report.total_count}</b> out-of-policy {report.total_count === 1 ? 'booking' : 'bookings'} · <b>{fmt(report.total_excess_inr)}</b> over the caps</p>
+              <p><b>{report.total_count}</b> out-of-policy {report.total_count === 1 ? 'booking' : 'bookings'} · <b>{fmt(report.total_excess_inr)}</b> over the caps · <b>{report.total_unchecked ?? 0}</b> couldn’t be checked</p>
               {!report.rows.length ? <p className="bk-quiet">None in these months.</p> : (
                 <table className="sp-table">
-                  <thead><tr><th>Month</th><th>Traveller</th><th>Bookings</th><th>Over the cap</th><th /></tr></thead>
+                  <thead><tr><th>Month</th><th>Traveller</th><th>Out of policy</th><th>Can’t check</th><th>Over the cap</th><th /></tr></thead>
                   <tbody>
                     {report.rows.map((r) => {
                       const id = r.user + r.month;
                       return (
                         <Fragment key={id}>
                           <tr>
-                            <td>{r.month}</td><td>{r.name}</td><td>{r.count}</td><td>{fmt(r.excess_inr)}</td>
+                            <td>{r.month}</td><td>{r.name}</td><td>{r.count}</td><td>{r.unchecked_count ?? 0}</td><td>{fmt(r.excess_inr)}</td>
                             <td><button type="button" className="bk-link" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>{open === id ? 'Hide' : 'Reasons'}</button></td>
                           </tr>
                           {open === id && r.bookings.map((b) => (
                             <tr key={b.id}>
-                              <td colSpan={5}>
-                                <b>{b.summary || b.kind}</b> · v{b.version} · {b.mode}{b.created_at ? ' · ' + new Date(b.created_at).toLocaleDateString() : ''}
-                                <ul style={{ margin: '4px 0' }}>{b.violations.map((v) => <li key={v.message}>{v.message}</li>)}</ul>
+                              <td colSpan={6}>
+                                <b>{b.summary || b.kind}</b> · {b.status === 'unknown' ? 'Can’t check' : 'Out of policy'} · v{b.version} · {b.mode}{b.created_at ? ' · ' + new Date(b.created_at).toLocaleDateString() : ''}
+                                <ul style={{ margin: '4px 0' }}>{(b.violations.length ? b.violations : b.unchecked ?? []).map((v) => <li key={v.message}>{v.message}</li>)}</ul>
                                 <span>Reason: {b.reason || <i>none given</i>}</span>
                               </td>
                             </tr>

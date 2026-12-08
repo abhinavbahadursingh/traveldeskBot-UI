@@ -240,6 +240,20 @@ describe('the report CSV', () => {
     expect(line).toContain('"\'=Client, ""urgent"""');
     expect(line.endsWith(',4200')).toBe(true);
   });
+  it('counts can’t-check bookings and lists the rules not checked', () => {
+    const r: PolicyReport = {
+      ...report, total_unchecked: 1,
+      rows: [{ ...report.rows[0], unchecked_count: 1, bookings: [...report.rows[0].bookings, {
+        ...report.rows[0].bookings[0], id: 2, status: 'unknown', violations: [], excess_inr: 0, reason: null,
+        unchecked: [{ rule: 'max_fare', message: 'Can’t check: currency' }],
+      }] }],
+    };
+    const lines = reportCsv(r).trim().split('\n');
+    expect(lines).toHaveLength(3);
+    expect(lines[1]).toContain(',Out of policy,');
+    expect(lines[2]).toContain(',Can’t check,');
+    expect(lines[2]).toContain('Can’t check: currency');
+  });
 });
 
 describe('the services', () => {
