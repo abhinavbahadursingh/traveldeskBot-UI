@@ -392,3 +392,36 @@ button.pl-row:hover{background:rgba(255,255,255,.6)}
 .pl-pkg-x{display:inline-grid;place-items:center;width:24px;height:24px;border:0;border-radius:50%;background:transparent;color:var(--ink-2);cursor:pointer}
 .pl-pkg-x:hover{background:var(--blue-soft);color:var(--ink)}
 .pl-pkg-x:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+
+/* Day by day: a place to see opens its photos, a stay the hotel's details (DayByDay.tsx Timeline). */
+:where(.bk-page) .pl-row.has-pics{position:relative;padding-right:36px;cursor:pointer}
+.pl-pics{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);opacity:.55;transition:opacity .2s,color .2s}
+.pl-row.has-pics:hover .pl-pics,.pl-row.has-pics:focus-visible .pl-pics{opacity:1;color:var(--blue)}
+.pl-tl.compact .pl-row.has-pics{width:100%;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;color:inherit;text-align:left}
+.pl-tl.compact .pl-pics{right:4px}
+
+/* Summary header: title | budget | actions on one aligned row; Save trip / Share live here, not in the nav */
+.pl-plan .pl-summary-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,300px) auto;align-items:center;gap:16px 28px}
+.pl-summary-title{min-width:0}
+.pl-plan .pl-budget{min-width:0;padding:0 0 0 28px;border-left:1px solid var(--line)}
+.pl-actions{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:220px}
+:where(.bk-page) .pl-actions .pl-book{justify-content:center;min-height:46px}
+.pl-actions-more .tr-save-wrap{display:flex;width:100%}
+.pl-actions-more .tr-save-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+:where(.bk-page) .pl-actions-more .tr-save{justify-content:center;min-height:38px;padding:6px 10px;font-size:13px;white-space:nowrap}
+.pl-actions-more .tr-save-err{max-width:none;text-align:right}
+:where(.bk-page) .pl-newtrip{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:1100px){
+  .pl-plan .pl-summary-top{grid-template-columns:minmax(0,1fr) auto}
+  .pl-summary-title{grid-column:1 / -1}
+  .pl-plan .pl-budget{padding:0;border-left:0}
+}
+@media (max-width:640px){
+  .pl-plan .pl-summary-top{grid-template-columns:1fr}
+  .pl-actions{min-width:0}
+}
+/* phone: Save / Share as a full-width pair above the plan card */
+.pl-save-row{justify-content:stretch}
+.pl-save-row .tr-save-wrap{display:flex;width:100%}
+.pl-save-row .tr-save-btns{display:grid;grid-template-columns:1fr 1fr;width:100%}
+:where(.bk-page) .pl-save-row .tr-save{justify-content:center;min-height:44px}

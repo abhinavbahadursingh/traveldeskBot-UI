@@ -7,7 +7,11 @@ import { PlanError, understandTrip, type InputMode, type Plan as PlanData, type 
 import { answersFromHeard } from '../lib/tripQuestions';
 import { tripData, type UpcomingTrip } from '../lib/tripData';
 import { bookRequest, refineChips } from '../lib/planView';
-import { planCommand, type PlanCommand } from '../lib/planCommands';
+import { detailsTarget, pickHotel, planCommand, shareTarget, type DetailsTarget, type PlanCommand } from '../lib/planCommands';
+import { HotelDetailsModal } from '../components/HotelDetailsModal';
+import { absoluteUrl, copyText, planFingerprint, rememberSaved, savedTripFor } from '../lib/trips';
+import { createLink, saveFromPlan } from '../services/trips';
+import { SaveTripButton } from './trips/SaveTripButton';
 import { fmt } from '../lib/format';
 import { loadDraft, saveDraft } from '../lib/bookDraft';
 import { EMPTY_TRIP } from '../lib/trip';
@@ -88,6 +92,9 @@ function savePending(p: Pending | null) {
  *  one ran picks up the same answer when it comes back, instead of asking the model again. */
 const reads = new Map<string, Promise<Awaited<ReturnType<typeof understandTrip>>>>();
 
+/** Planner statuses a trip can be saved from (traveldesk-bot trips/snapshot.py READY). */
+const SAVEABLE = new Set(['planned', 'locked', 'booking', 'booked']);
+
 export default function Plan() {
   const navigate = useNavigate();
   const { tripId: routeTrip } = useParams();
@@ -111,6 +118,7 @@ export default function Plan() {
   const [sentMode, setSentMode] = useState<InputMode>('text'); // how the request in flight was made
   const [planByVoice, setPlanByVoice] = useState(false); // the plan's last change was spoken
   const [confirming, setConfirming] = useState(false);
+  const [stayDetails, setStayDetails] = useState(false); // the stay's "View details" popup
   const [confirmByVoice, setConfirmByVoice] = useState(false);
   // A change asked for while the plan is locked: made once the traveller unlocks.
   const [lockedChange, setLockedChange] = useState<{ text: string; run: () => void } | null>(null);
@@ -356,12 +364,50 @@ export default function Plan() {
     }
   };
 
+  /** "Share this trip with Asha": save the plan as a trip (once), then a link with them invited. */
+  const shareWith = async (who: string) => {
+    if (!plan || !planner.tripId) return;
+    if (!plan.owner) { setReply('Only the traveller who planned this trip can share it.'); return; }
+    if (!SAVEABLE.has(plan.status)) { setReply('Wait for the plan to finish, then share it.'); return; }
+    try {
+      const version = planFingerprint(plan);
+      let saved = savedTripFor(planner.tripId, version);
+      if (!saved) {
+        saved = (await saveFromPlan(planner.tripId)).id;
+        rememberSaved(planner.tripId, version, saved);
+      }
+      const link = await createLink(saved, { invite: who });
+      const url = absoluteUrl(link.url);
+      const copied = await copyText(url);
+      const name = link.invite?.name || who;
+      setReply(link.invite?.matched
+        ? 'Shared with ' + name + '. Send them this link' + (copied ? ' (copied)' : '') + ': ' + url
+        : who + ' isn’t a Wayvik traveller yet, so they can look but not join until an admin adds them. Link' + (copied ? ' (copied)' : '') + ': ' + url);
+    } catch (e) {
+      setReply((e as Error).message);
+    }
+  };
+
+  /** "Show details of the hotel / of <name> / of hotel 1": the stay's details popup. */
+  const showDetails = (target: DetailsTarget) => {
+    if (!plan?.stay) { setReply('This plan has no stay yet.'); return; }
+    if (pickHotel(target, [plan.stay]) < 0) {
+      setReply('This plan’s stay is ' + plan.stay.name + '. Say “show details of the hotel” to see it.');
+      return;
+    }
+    setStayDetails(true);
+  };
+
   const refine = useCallback((text: string) => {
     if (!plan) return;
     const mode = takeMode();
     setDraft('');
     setConfirming(false);
     setLockedChange(null);
+    const who = shareTarget(text);
+    if (who) { void shareWith(who); return; }
+    const target = detailsTarget(text);
+    if (target) { showDetails(target); return; }
     const cmd = planCommand(text);
     if (cmd) { void command(cmd, mode); return; }
     if (plan.status === 'locked') {
@@ -557,7 +603,26 @@ export default function Plan() {
   const pickDay = (i: number) => { setDay(i); setSel(0); };
   const selectedDate = plan?.days[day]?.date ?? '';
 
-  const newTrip = stage !== 'idle' && <button type="button" className="bk-chip" onClick={reset}>New trip</button>;
+  // Save / Share with companions. A changed plan is a new version: the buttons start over and save a fresh copy.
+  const planVersion = plan ? planFingerprint(plan) : '';
+  const saveTrip = stage === 'plan' && plan && plan.owner && planner.tripId && SAVEABLE.has(plan.status) && (
+    <SaveTripButton
+      compact
+      key={planner.tripId + '@' + planVersion}
+      savedId={savedTripFor(planner.tripId, planVersion)}
+      title={[plan.trip.origin, plan.trip.destination].filter(Boolean).join(' → ') || 'this trip'}
+      save={async () => {
+        const t = await saveFromPlan(planner.tripId!);
+        rememberSaved(planner.tripId!, planVersion, t.id);
+        return t;
+      }}
+    />
+  );
+  const newTrip = stage !== 'idle' && (
+    <button type="button" className="bk-chip pl-newtrip" onClick={reset}>
+      <Icon name="plus" size={15} aria-hidden="true" /> New trip
+    </button>
+  );
 
   /** Switch ID: the picker stays on the current traveller until the new one signs in. */
   const chooseUser = (id: string) => {
@@ -575,6 +640,10 @@ export default function Plan() {
   return (
     <div className="bk-page pl-page" id="top">
       <div className="bk-wrap">
+        {stayDetails && plan?.stay && planner.tripId && (
+          <HotelDetailsModal hotelId={plan.stay.hotelId || 'stay'} source={{ plan: planner.tripId }} name={plan.stay.name}
+            onClose={() => setStayDetails(false)} />
+        )}
         {signingIn && (
           <SignInDialog
             reason={signingIn}
@@ -648,6 +717,7 @@ export default function Plan() {
             {lockedCard}
             {confirmCard}
             {cartCard}
+            {saveTrip && <div className="pl-save-row">{saveTrip}</div>}
             <MobilePlan
               ref={changeInput}
               plan={plan}
@@ -666,6 +736,7 @@ export default function Plan() {
               onPick={onPick}
               onDrop={onDrop}
               onChangeStay={() => askToChange('Change the stay: ', 'What kind of stay would you like instead?')}
+              onStayDetails={plan.stay && planner.tripId ? () => setStayDetails(true) : undefined}
               onHold={onHold}
               voice={voice}
             />
@@ -675,17 +746,19 @@ export default function Plan() {
             {lockedCard}
             {confirmCard}
             {cartCard}
-            <SummaryCard plan={plan} action={action} onFact={onFact} />
+            <SummaryCard plan={plan} action={action} onFact={onFact} extra={saveTrip} />
             <div className="pl-layout">
               <div className="pl-mapcol">
                 <PlanMap items={plan.days[day]?.items ?? []} selected={sel} onSelect={setSel} />
               </div>
               <main className="bk-col pl-main">
-                <DayByDay days={plan.days} day={day} onDay={pickDay} sel={sel} onSel={setSel} showMap={false} />
+                <DayByDay days={plan.days} day={day} onDay={pickDay} sel={sel} onSel={setSel} showMap={false}
+                  onStay={plan.stay && planner.tripId ? () => setStayDetails(true) : undefined} />
                 <WeatherCard weather={plan.weather} place={plan.trip.destination} tip="" note={plan.weatherNote} selectedDate={selectedDate} />
                 <div className="pl-pair" aria-label="Bookings">
                   <FlightsCard plan={plan} busy={busy} onPick={onPick} onDrop={onDrop} onHold={onHold} />
-                  <StayCard stay={plan.stay} held={!!plan.hold} onChange={() => askToChange('Change the stay: ', 'What kind of stay would you like instead?')} />
+                  <StayCard stay={plan.stay} held={!!plan.hold} onChange={() => askToChange('Change the stay: ', 'What kind of stay would you like instead?')}
+                    onDetails={plan.stay && planner.tripId ? () => setStayDetails(true) : undefined} />
                 </div>
                 <CostCard plan={plan} />
               </main>

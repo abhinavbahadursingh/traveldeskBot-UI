@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Icon } from '../../components/ui/Icon';
 import { fmt } from '../../lib/format';
 import { budgetUse, deg, packingTip, routeTitle, sky, skyWord, tripLine, weekday } from '../../lib/planView';
-import type { BookingPart, Plan, PlanFact, PlanFlight, PlanStay, PlanWeather } from '../../services/plan';
+import type { BookingPart, Plan, PlanFact, PlanFlight, PlanPlace, PlanStay, PlanWeather } from '../../services/plan';
+import { PlacePhotosModal } from '../../components/PlacePhotosModal';
+import { cardClick } from '../../lib/cardClick';
 
 /** Total, with the existing tick when it changes. */
 export function Total({ value, className = 'pl-total' }: { value: number | null; className?: string }) {
@@ -24,15 +26,17 @@ interface SummaryProps {
   plan: Plan;
   action: PlanAction;
   onFact: (f: PlanFact) => void;
+  /** Secondary actions (Save trip / Share), shown under the main button. */
+  extra?: ReactNode;
 }
 
-export function SummaryCard({ plan, action, onFact }: SummaryProps) {
+export function SummaryCard({ plan, action, onFact, extra }: SummaryProps) {
   const use = budgetUse(plan.total, plan.budget);
   const assumed = plan.facts.some((f) => !f.said);
   return (
     <section className="bk-panel pl-summary" aria-labelledby="pl-route">
       <div className="pl-summary-top">
-        <div>
+        <div className="pl-summary-title">
           <div className="bk-eyebrow">Your plan</div>
           <h1 id="pl-route">{routeTitle(plan)}</h1>
           {tripLine(plan) && <p className="bk-greet">{tripLine(plan)}</p>}
@@ -51,10 +55,13 @@ export function SummaryCard({ plan, action, onFact }: SummaryProps) {
             <BudgetLeft total={plan.total} budget={plan.budget} />
           </div>
         )}
-        <button type="button" className="bk-primary pl-book" onClick={action.onClick} disabled={action.disabled}>
-          {action.label}
-          <Icon name={action.icon} size={16} />
-        </button>
+        <div className="pl-actions">
+          <button type="button" className="bk-primary pl-book" onClick={action.onClick} disabled={action.disabled}>
+            {action.label}
+            <Icon name={action.icon} size={16} />
+          </button>
+          {extra && <div className="pl-actions-more">{extra}</div>}
+        </div>
       </div>
       {plan.booking && <BookingStatus plan={plan} />}
       {plan.errors.length > 0 && (
@@ -193,9 +200,9 @@ export function FlightsCard({ plan, busy, onPick, onDrop, onHold }: FlightsProps
   );
 }
 
-export function StayCard({ stay, onChange, held }: { stay: PlanStay | null; onChange: () => void; held?: boolean }) {
+export function StayCard({ stay, onChange, held, onDetails }: { stay: PlanStay | null; onChange: () => void; held?: boolean; onDetails?: () => void }) {
   return (
-    <section className="bk-panel pl-card" aria-label="Stay">
+    <section className={'bk-panel pl-card' + (stay && onDetails ? ' hd-clickable' : '')} aria-label="Stay" onClick={stay ? cardClick(onDetails) : undefined}>
       <div className="pl-card-h">
         <span className="pl-label">Stay{stay?.nights ? ' · ' + stay.nights + (stay.nights === 1 ? ' night' : ' nights') : ''}</span>
         <button type="button" className="bk-link" onClick={onChange}>Change</button>
@@ -208,6 +215,7 @@ export function StayCard({ stay, onChange, held }: { stay: PlanStay | null; onCh
             <small className="pl-sub">{[stay.stars && stay.stars + '★', stay.rating && stay.rating + ' guest rating'].filter(Boolean).join(' · ')}</small>
           )}
           {held && stay.rateHeldUntil && <small className="pl-sub">Rate held until {hhmm(stay.rateHeldUntil)}</small>}
+          {onDetails && <button type="button" className="hd-open" onClick={onDetails} aria-haspopup="dialog">View details<span className="hd-sr"> of {stay.name}</span></button>}
         </>
       ) : <p className="bk-quiet">No stay in this plan.</p>}
     </section>
@@ -242,6 +250,7 @@ export function WeatherCard({ weather, place, tip, note, selectedDate }: { weath
 
 export function PlacesCard({ places }: { places: Plan['places'] }) {
   const [all, setAll] = useState(false);
+  const [open, setOpen] = useState<PlanPlace | null>(null);
   const shown = all ? places : places.slice(0, 3);
   const more = places.length - 3;
   return (
@@ -254,15 +263,19 @@ export function PlacesCard({ places }: { places: Plan['places'] }) {
         <ul className="pl-places">
           {shown.map((p) => (
             <li key={p.name} className="pl-place fade">
-              {p.photo
-                ? <img src={p.photo} alt={'Photo of ' + p.name} loading="lazy" />
-                : <span className="pl-photo" aria-hidden="true"><Icon name="image" size={20} /></span>}
-              <span className="pl-what"><b>{p.name}</b>{p.sub && <small>{p.sub}</small>}</span>
+              <button type="button" className="pl-place-btn" aria-haspopup="dialog" onClick={() => setOpen(p)}>
+                {p.photo
+                  ? <img src={p.photo} alt="" loading="lazy" />
+                  : <span className="pl-photo" aria-hidden="true"><Icon name="image" size={20} /></span>}
+                <span className="pl-what"><b>{p.name}</b>{p.sub && <small>{p.sub}</small>}<span className="hd-sr">, see photos</span></span>
+                <Icon name="chevron" size={16} className="pp-more" aria-hidden="true" />
+              </button>
               {p.inPlan && <span className="bk-tag g">In plan</span>}
             </li>
           ))}
         </ul>
       ) : <p className="bk-quiet">No places suggested.</p>}
+      {open && <PlacePhotosModal name={open.name} sub={open.sub} photo={open.photo} lat={open.lat} lng={open.lng} onClose={() => setOpen(null)} />}
     </section>
   );
 }

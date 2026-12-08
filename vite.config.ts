@@ -32,6 +32,9 @@ const bookService: Record<string, ProxyOptions> = {
   // Saved & shared trips. /api/join is rate-limited per client: xfwd sends the caller's address.
   '^/api/trips(/|$)': { target: WEB, changeOrigin: true },
   '^/api/join/': { target: WEB, changeOrigin: true, xfwd: true },
+  // Popups: a hotel's details and a place's sample photos (both rate-limited per client).
+  '^/api/hotels/': { target: WEB, changeOrigin: true, xfwd: true },
+  '^/api/places/': { target: WEB, changeOrigin: true, xfwd: true },
 };
 
 export default defineConfig({

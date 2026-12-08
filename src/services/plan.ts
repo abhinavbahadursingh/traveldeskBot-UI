@@ -45,6 +45,8 @@ export interface PlanFlight { id: string; name: string; sub: string; price: numb
 export interface PlanStay {
   name: string; sub: string; price: number | null; nights: number | null;
   stars: number | null; rating: number | null; photo: string | null; rateHeldUntil: string | null;
+  /** LetsFG hotel code for the details popup; null on plans made before it was sent. */
+  hotelId: string | null;
 }
 export interface PlanWeather { date: string; hi: number | null; lo: number | null; code: number | null }
 export interface PlanPlace { name: string; sub: string; photo: string | null; lat: number | null; lng: number | null; inPlan: boolean }
@@ -242,6 +244,7 @@ export function readPlan(raw: unknown): Plan {
       ? {
         name: str(s.name), sub: str(s.sub), price: num(s.price), nights: num(s.nights), stars: num(s.stars),
         rating: num(s.rating), photo: str(s.photoUrl) || null, rateHeldUntil: str(s.rateHeldUntil) || null,
+        hotelId: str(s.hotelId) || null,
       }
       : null,
     weather: arr(r.weather).map((w) => {

@@ -25,6 +25,8 @@ interface Props {
   onPick: (f: PlanFlight) => void;
   onDrop: (accept: boolean) => void;
   onChangeStay: () => void;
+  /** Opens the stay's details popup. */
+  onStayDetails?: () => void;
   onHold: () => void;
   voice: VoiceUi;
 }
@@ -68,7 +70,7 @@ export const MobilePlan = forwardRef<HTMLInputElement, Props>(function MobilePla
       {plan.headsUp.length > 0 && <section className="bk-panel"><HeadsUp lines={plan.headsUp} /></section>}
       {plan.days.length > 1 && <DayTabs days={plan.days} day={p.day} onDay={p.onDay} idPrefix="pl-mday" full />}
       <section className="bk-panel pl-m-tl" id="pl-mday-panel" role={plan.days.length > 1 ? 'tabpanel' : undefined} aria-labelledby={plan.days.length > 1 ? 'pl-mday-tab-' + p.day : undefined} aria-label={plan.days.length > 1 ? undefined : 'Day by day'}>
-        {plan.days.length ? <Timeline key={p.day} items={items} sel={-1} compact /> : <p className="bk-quiet">The planner sent no days for this trip.</p>}
+        {plan.days.length ? <Timeline key={p.day} items={items} sel={-1} compact onStay={p.onStayDetails} /> : <p className="bk-quiet">The planner sent no days for this trip.</p>}
         <Backup text={plan.days[p.day]?.backup} />
       </section>
 
@@ -86,7 +88,7 @@ export const MobilePlan = forwardRef<HTMLInputElement, Props>(function MobilePla
       {details && (
         <div id="pl-m-details" className="pl-m-details fade">
           <FlightsCard plan={plan} busy={p.busy} onPick={p.onPick} onDrop={p.onDrop} onHold={p.onHold} />
-          <StayCard stay={plan.stay} onChange={p.onChangeStay} held={!!plan.hold} />
+          <StayCard stay={plan.stay} onChange={p.onChangeStay} held={!!plan.hold} onDetails={p.onStayDetails} />
           <CostCard plan={plan} />
         </div>
       )}

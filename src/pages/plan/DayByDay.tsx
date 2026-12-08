@@ -3,6 +3,11 @@ import { Icon, type IconName } from '../../components/ui/Icon';
 import { dayTab, duration, mapStops } from '../../lib/planView';
 import type { ItemType, PlanDay, PlanItem } from '../../services/plan';
 import { PlanMap } from './PlanMap';
+import { PlacePhotosModal } from '../../components/PlacePhotosModal';
+
+/** Kinds of place item that are not a place to look at (no photos to show). */
+const NO_PHOTOS = new Set(['meal', 'rest', 'transfer', 'free', 'work', 'flight', 'stay']);
+const hasPhotos = (it: PlanItem) => it.type === 'place' && !NO_PHOTOS.has(it.kind) && !!it.title.trim();
 
 const ICON: Record<ItemType, IconName> = { flight: 'plane', stay: 'bed', place: 'pin' };
 const KIND: Record<ItemType, string> = { flight: 'Flight', stay: 'Stay', place: 'Place' };
@@ -53,11 +58,15 @@ interface TimelineProps {
   sel: number;
   onSel?: (i: number) => void;
   compact?: boolean;
+  /** Opens the hotel's details popup from a stay item. */
+  onStay?: () => void;
 }
 
-/** Time, an icon by type, title and one line of detail. Four show until "Show all". */
-export function Timeline({ items, sel, onSel, compact = false }: TimelineProps) {
+/** Time, an icon by type, title and one line of detail. Four show until "Show all".
+ *  A place to see opens its sample photos; a stay opens the hotel's details. */
+export function Timeline({ items, sel, onSel, compact = false, onStay }: TimelineProps) {
   const [all, setAll] = useState(false);
+  const [photos, setPhotos] = useState<PlanItem | null>(null);
   const shown = all ? items : items.slice(0, SHOWN);
   const nums = mapStops(items).numbers; // the same numbers as the map's pins
   if (!items.length) return <p className="bk-empty">Nothing planned for this day yet.</p>;
@@ -78,10 +87,19 @@ export function Timeline({ items, sel, onSel, compact = false }: TimelineProps) 
               </span>
             </>
           );
+          const open = hasPhotos(it) ? () => setPhotos(it) : it.type === 'stay' && onStay ? onStay : undefined;
+          const hint = open && (
+            <span className="pl-pics" aria-hidden="true"><Icon name="image" size={15} /></span>
+          );
+          const what = open ? (hasPhotos(it) ? ', see photos' : ', view hotel details') : '';
           return (
             <li key={i} className="pl-tl-item">
-              {onSel
-                ? <button type="button" className={'pl-row' + (i === sel ? ' on' : '')} aria-pressed={i === sel} onClick={() => onSel(i)}>{body}</button>
+              {onSel || open
+                ? <button type="button" className={'pl-row' + (open ? ' has-pics' : '') + (i === sel ? ' on' : '')}
+                    aria-pressed={onSel ? i === sel : undefined} aria-haspopup={open ? 'dialog' : undefined}
+                    onClick={() => { onSel?.(i); open?.(); }}>
+                    {body}{hint}{what && <span className="sr-only">{what}</span>}
+                  </button>
                 : <div className="pl-row">{body}</div>}
             </li>
           );
@@ -92,6 +110,7 @@ export function Timeline({ items, sel, onSel, compact = false }: TimelineProps) 
           {all ? 'Show less' : 'Show all ' + items.length}
         </button>
       )}
+      {photos && <PlacePhotosModal name={photos.title} sub={photos.sub} lat={photos.lat} lng={photos.lng} onClose={() => setPhotos(null)} />}
     </div>
   );
 }
@@ -110,9 +129,10 @@ interface Props {
   onSel: (i: number) => void;
   /** false: the page shows the map on its own (wide screens put it in a column of its own). */
   showMap?: boolean;
+  onStay?: () => void;
 }
 
-export function DayByDay({ days, day, onDay, sel, onSel, showMap = true }: Props) {
+export function DayByDay({ days, day, onDay, sel, onSel, showMap = true, onStay }: Props) {
   const items = days[day]?.items ?? [];
   return (
     <section className="bk-panel pl-days" aria-labelledby="pl-days-h">
@@ -123,7 +143,7 @@ export function DayByDay({ days, day, onDay, sel, onSel, showMap = true }: Props
       {days.length ? (
         <div className="pl-days-body" id="pl-day-panel" role={days.length > 1 ? 'tabpanel' : undefined} aria-labelledby={days.length > 1 ? 'pl-day-tab-' + day : undefined}>
           <div className="pl-days-list">
-            <Timeline key={day} items={items} sel={sel} onSel={onSel} />
+            <Timeline key={day} items={items} sel={sel} onSel={onSel} onStay={onStay} />
             <Backup text={days[day]?.backup} />
           </div>
           {showMap && <PlanMap items={items} selected={sel} onSelect={onSel} />}
