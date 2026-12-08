@@ -1,0 +1,175 @@
+/* My Trips, a trip, the share modal and the /t/:token preview. Reuses .bk-panel / .bk-modal / .bk-field
+   from book.css. Dark-theme counterparts are at the bottom. */
+
+.tr-page{margin-top:32px;display:flex;flex-direction:column;gap:20px}
+.tr-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 24px}
+.tr-head h1{font-size:clamp(30px,4vw,46px);letter-spacing:-.035em;line-height:1.05;margin-top:8px;font-weight:700}
+.tr-head p{color:var(--ink-2);margin-top:8px;font-size:15px;max-width:680px}
+.tr-sum{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.tr-snap{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.tr-snap svg{flex:none;margin-top:2px}
+.tr-acts{display:flex;gap:10px;align-items:center}
+:where(.bk-page) .tr-acts .bk-primary{text-decoration:none;padding:10px 18px;font-size:15px}
+.tr-back{align-self:flex-start;display:inline-flex;gap:4px;align-items:center;color:var(--muted);text-decoration:none;font-size:14px;border-radius:8px;padding:4px 8px 4px 4px;margin-left:-4px;transition:color .15s,background .15s}
+.tr-back:hover{color:var(--ink);background:rgba(15,27,45,.05)}
+.tr-note{color:var(--muted);font-size:14px}
+.tr-empty{color:var(--ink-2);font-size:15px}
+.tr-empty-c{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:36px 22px}
+.tr-empty-c>b{font-size:17px;color:var(--ink)}
+.tr-empty-c>span{color:var(--muted);max-width:420px}
+.tr-empty-ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--blue-soft);color:var(--blue);margin-bottom:6px}
+.tr-empty-acts{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+:where(.bk-page) .tr-empty-acts .bk-primary{text-decoration:none;padding:9px 16px;font-size:14px}
+.tr-empty-acts .bk-chip{text-decoration:none;color:var(--ink)}
+.tr-tabs{align-self:flex-start;display:flex;gap:2px;padding:3px;border-radius:12px;background:rgba(15,27,45,.06)}
+
+.tr-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px}
+.tr-grid>li{display:flex}
+.bk-panel.tr-card{flex:1;display:flex;flex-direction:column;gap:8px;text-decoration:none;color:inherit;transition:transform .18s ease,box-shadow .18s ease,border-color .18s}
+.tr-card:hover{transform:translateY(-3px);box-shadow:0 14px 34px -14px rgba(15,23,42,.28)}
+.tr-card:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.tr-card h2{font-size:20px;letter-spacing:-.02em;line-height:1.25}
+.tr-card p{color:var(--ink-2);font-size:14px}
+.tr-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tr-by{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr-where{display:flex;flex-wrap:wrap;gap:4px 14px}
+.tr-where span{display:inline-flex;gap:5px;align-items:center}
+.tr-where svg{color:var(--muted)}
+.tr-card-foot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.tr-card-foot span:first-child{color:var(--ink-2);font-weight:500}
+.tr-go{margin-left:auto;color:var(--muted);transition:transform .18s,color .18s}
+.tr-card:hover .tr-go{transform:translateX(3px);color:var(--ink)}
+.tr-skel{min-height:168px;list-style:none;position:relative;overflow:hidden}
+.tr-skel::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);background-size:200% 100%;animation:tr-shimmer 1.3s linear infinite}
+@keyframes tr-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.tr-skel::after{animation:none}.tr-card:hover,.tr-card:hover .tr-go{transform:none}}
+.tr-meta{display:flex;gap:6px;align-items:center;color:var(--muted)!important;font-size:13px!important}
+.tr-status{align-self:flex-start;white-space:nowrap;line-height:1.5;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;border-radius:99px;padding:3px 9px;background:#eef2f8;color:var(--muted)}
+.tr-status.s-planning{background:#e0ecff;color:#1d4ed8}
+.tr-status.s-booked{background:var(--green-soft);color:var(--green)}
+
+
+.tr-layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
+@media (max-width:980px){.tr-layout{grid-template-columns:1fr}}
+.tr-days{display:flex;flex-direction:column;gap:16px}
+.tr-day h2,.tr-side h2,.tr-add h2{font-size:16px;font-weight:650;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.tr-count{font-size:12px;font-weight:600;color:var(--muted);background:rgba(15,27,45,.06);border-radius:99px;padding:1px 8px}
+.tr-day ul,.tr-members ul,.tr-comments ul,.tr-links{list-style:none;margin:0;padding:0}
+/* item row: icon | what | price | actions; on narrow screens the actions drop to their own line */
+.tr-item{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;gap:4px 14px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.tr-item:first-child{border-top:0;padding-top:4px}
+.tr-ico{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:#eef2f8;color:var(--ink-2)}
+.t-flight .tr-ico{background:var(--blue-soft);color:var(--blue)}
+.t-hotel .tr-ico{background:#f3ecff;color:#7c3aed}
+.t-activity .tr-ico{background:var(--green-soft);color:var(--green)}
+.t-note .tr-ico{background:var(--amber-soft);color:var(--amber)}
+.tr-item-main{min-width:0;display:flex;flex-direction:column;gap:3px;padding-top:1px}
+.tr-item-main>b{font-size:15.5px;line-height:1.35;overflow-wrap:anywhere}
+.tr-time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:600;margin-right:8px}
+.tr-item-main>span{color:var(--ink-2);font-size:14px}
+.tr-item-main small{color:var(--muted);font-size:12.5px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:2px}
+.tr-istatus{font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;border-radius:99px;padding:1px 7px;background:#eef2f8;color:var(--muted)}
+.tr-istatus.s-approved{background:var(--green-soft);color:var(--green)}
+.tr-istatus.s-booked{background:#e0ecff;color:#1d4ed8}
+.tr-price{font-weight:650;font-size:15.5px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:flex-end;padding-top:1px}
+.tr-item-acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.tr-item>.tr-item-acts:nth-child(3){grid-column:4}
+@media (max-width:760px){
+  .tr-item{grid-template-columns:36px minmax(0,1fr) auto}
+  .tr-item-acts,.tr-item>.tr-item-acts:nth-child(3){grid-column:1/-1;justify-content:flex-start;margin-top:10px}
+  .tr-item-acts .tr-x{margin-left:auto}
+}
+:where(.bk-page) .tr-approve{font-size:13px;padding:5px 11px}
+:where(.bk-page) button.bk-chip.tr-approve.is-on{color:var(--green);background:var(--green-soft);border-color:#c9efd6}
+:where(.bk-page) .tr-vote{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:13px;font-variant-numeric:tabular-nums;background:#fff;color:var(--ink-2);transition:background .15s,border-color .15s,color .15s}
+:where(.bk-page) .tr-vote span{font-size:10px}
+:where(.bk-page) .tr-vote:not(:disabled):not(.on):hover{border-color:#cbd5e1;color:var(--ink)}
+:where(.bk-page) .tr-vote.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+:where(.bk-page) .tr-vote.down.on{background:var(--rose);border-color:var(--rose)}
+.tr-vote:disabled{opacity:.5;cursor:default}
+:where(.bk-page,.bk-modal) .tr-x{width:26px;height:26px;border-radius:8px;display:inline-grid;place-items:center;color:var(--muted)}
+.tr-x:hover{background:#f1f4f9;color:var(--ink)}
+
+.tr-add-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.tr-add-row .tr-wide{flex:1;min-width:180px}
+.tr-day-in{width:90px}
+:where(.bk-page) .tr-add .bk-primary{height:42px;padding:0 18px}
+
+.tr-side{display:flex;flex-direction:column;gap:16px}
+.tr-comments ul{display:flex;flex-direction:column;gap:14px}
+.tr-comments li{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.tr-comments li .bk-avatar{background:#e7ecf4;color:var(--ink-2)}
+.tr-comments li.mine .bk-avatar{background:var(--ink);color:#fff}
+.tr-com-body{flex:1;min-width:0;background:rgba(15,27,45,.04);border-radius:4px 14px 14px 14px;padding:8px 12px}
+.tr-com-h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.tr-com-on{display:block;font-size:12px;color:var(--blue);margin-top:1px}
+.tr-comments li p{margin:4px 0 0!important;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.tr-comments small{color:var(--muted);font-size:11.5px;white-space:nowrap}
+.tr-about{align-self:flex-start;font-size:13px;padding:4px 6px 4px 11px}
+.tr-com-form{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.tr-com-form{border-top:1px solid var(--line);padding-top:14px;margin-top:14px!important}
+.tr-com-form textarea{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.tr-com-form textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+:where(.bk-page) .tr-com-form .bk-primary{align-self:flex-end;padding:9px 16px;font-size:14px}
+.tr-com-form .bk-chip{align-self:flex-start}
+.tr-members li{display:flex;gap:10px;align-items:center;padding:8px 0}
+.bk-avatar.tr-invited{background:transparent;color:var(--muted);border:1.5px dashed #cbd5e1}
+.tr-mem-name{flex:1;min-width:0;display:flex;flex-direction:column;font-size:14px}
+.tr-mem-name small{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr-role{font-size:12.5px;color:var(--muted);text-transform:capitalize}
+.tr-members select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:4px 6px;background:#fff;color:var(--ink)}
+
+/* Save trip (planner, Book a trip) */
+.tr-save-wrap{display:inline-flex;flex-direction:column;gap:4px}
+a.tr-save{text-decoration:none}
+.tr-save-err{font-size:13px;max-width:280px}
+
+/* share modal */
+.bk-modal-box.tr-share{max-width:560px;width:100%;display:flex;flex-direction:column;gap:14px}
+.tr-share-row{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.tr-share-row legend{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+.tr-share .bk-seg{display:flex;gap:2px;padding:3px;border-radius:12px;background:rgba(15,27,45,.06);align-self:flex-start}
+.tr-share-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tr-share-grid .tr-wide{grid-column:1/-1}
+.tr-made{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#f6f8fc;border:1px solid var(--line);border-radius:12px;padding:10px}
+.tr-made input{flex:1;min-width:200px;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;color:var(--ink)}
+.tr-made .tr-note{flex-basis:100%}
+.tr-sub{font-size:14px;font-weight:650}
+.tr-links li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}
+.tr-links li>span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:8px;vertical-align:1px}
+.tr-links li.off>span::before{background:#cbd5e1}
+.tr-links li.off{color:var(--muted)}
+
+/* /t/:token */
+.tr-preview{display:flex;flex-direction:column;gap:20px;max-width:960px}
+.tr-brand{display:inline-flex;gap:10px;align-items:center;font-weight:650;font-size:18px;color:var(--ink);text-decoration:none}
+.bk-panel.tr-cta{display:flex;flex-direction:column;gap:10px;align-items:stretch;max-width:320px;padding:18px}
+.tr-cta small{color:var(--muted);font-size:13px;line-height:1.45}
+:where(.bk-page) .tr-join{justify-content:center;width:100%}
+@media (max-width:640px){.bk-panel.tr-cta{max-width:none;width:100%}}
+.tr-asof{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:14px}
+
+html[data-theme="dark"] .tr-status{background:rgba(255,255,255,.08)}
+html[data-theme="dark"] :where(.bk-page) .tr-vote,
+html[data-theme="dark"] .tr-com-form textarea,
+html[data-theme="dark"] .tr-members select,
+html[data-theme="dark"] .tr-made input{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] .tr-made{background:rgba(255,255,255,.04)}
+html[data-theme="dark"] .tr-x:hover{background:rgba(255,255,255,.08)}
+html[data-theme="dark"] .tr-ico,html[data-theme="dark"] .tr-istatus,html[data-theme="dark"] .tr-count{background:rgba(255,255,255,.08)}
+html[data-theme="dark"] .t-flight .tr-ico{background:rgba(96,165,250,.16);color:#93c5fd}
+html[data-theme="dark"] .t-hotel .tr-ico{background:rgba(167,139,250,.16);color:#c4b5fd}
+html[data-theme="dark"] .t-activity .tr-ico{background:rgba(74,222,128,.14);color:#86efac}
+html[data-theme="dark"] .t-note .tr-ico{background:rgba(251,191,36,.14);color:#fcd34d}
+html[data-theme="dark"] .tr-istatus.s-approved{background:rgba(74,222,128,.14);color:#86efac}
+html[data-theme="dark"] .tr-istatus.s-booked,html[data-theme="dark"] .tr-status.s-planning{background:rgba(96,165,250,.16);color:#93c5fd}
+html[data-theme="dark"] .tr-com-body{background:rgba(255,255,255,.05)}
+html[data-theme="dark"] .tr-comments li .bk-avatar{background:rgba(255,255,255,.1);color:var(--ink)}
+html[data-theme="dark"] .tr-back:hover{background:rgba(255,255,255,.06)}
+html[data-theme="dark"] .tr-empty-ico{background:rgba(96,165,250,.14);color:#93c5fd}
+html[data-theme="dark"] .tr-skel::after{background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%);background-size:200% 100%}
+html[data-theme="dark"] .bk-avatar.tr-invited{border-color:rgba(255,255,255,.25)}
+
+/* Save trip on Book a trip and the phone plan view */
+.bk-save-row,.pl-save-row{display:flex;justify-content:flex-end;margin:4px 0}
+.tr-save-btns{display:inline-flex;gap:8px;flex-wrap:wrap}

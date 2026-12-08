@@ -23,6 +23,8 @@ import { SideSkeleton, TravellerCard, UpcomingCard } from './book/SideCards';
 import { FRESH_SECONDS } from './book/HoldTimer';
 import { Toast } from './dashboard/Toast';
 import { SignInDialog } from './book/SignInDialog';
+import { SaveTripButton } from './trips/SaveTripButton';
+import { saveFromSearch } from '../services/trips';
 
 const NOTICE_MS = 10_000; // how long the multi-ticket warning toast stays up
 import '../styles/book.css';
@@ -434,6 +436,12 @@ export default function Book() {
                 pairError={pairError}
                 onReturnAction={returnAction}
               />
+            )}
+            {search?.status === 'ok' && search.id && sel && (
+              // A snapshot of the picked flight. Once the search has expired the service says so (410).
+              <div className="bk-save-row">
+                <SaveTripButton key={search.id + ':' + sel.id} title="this flight" save={() => saveFromSearch(search.id!, sel.id)} />
+              </div>
             )}
             <TravellerCard traveller={traveller} />
             <UpcomingCard trips={data ? data.upcoming : null} />

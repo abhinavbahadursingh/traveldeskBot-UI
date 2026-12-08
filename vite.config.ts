@@ -29,6 +29,9 @@ const bookService: Record<string, ProxyOptions> = {
   // /verification: DigiLocker link + callback (a browser redirect, so it must come through here too)
   '^/api/digilocker/': { target: WEB, changeOrigin: true },
   '^/api/fetch-ids(/|$)': { target: WEB, changeOrigin: true },
+  // Saved & shared trips. /api/join is rate-limited per client: xfwd sends the caller's address.
+  '^/api/trips(/|$)': { target: WEB, changeOrigin: true },
+  '^/api/join/': { target: WEB, changeOrigin: true, xfwd: true },
 };
 
 export default defineConfig({

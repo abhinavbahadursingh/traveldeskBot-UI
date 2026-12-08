@@ -12,6 +12,9 @@ const Admin = lazy(() => import('./pages/Admin'));
 const Ids = lazy(() => import('./pages/Ids'));
 const Verification = lazy(() => import('./pages/Verification'));
 const Activity = lazy(() => import('./pages/Activity'));
+const Trips = lazy(() => import('./pages/Trips'));
+const Trip = lazy(() => import('./pages/Trip'));
+const TripPreview = lazy(() => import('./pages/TripPreview'));
 
 function AnimatedRoutes() {
   const { pathname } = useLocation();
@@ -29,6 +32,9 @@ function AnimatedRoutes() {
           <Route path="/ids" element={<Ids />} />
           <Route path="/activity" element={<Activity />} />
           <Route path="/verification" element={<Verification />} />
+          <Route path="/trips" element={<Trips />} />
+          <Route path="/trips/:tripId" element={<Trip />} />
+          <Route path="/t/:token" element={<TripPreview />} />
         </Routes>
       </Suspense>
     </div>
