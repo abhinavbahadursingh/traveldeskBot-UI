@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { PageLoader, RouteProgress } from './components/RouteLoader';
 import { ScrollFlight } from './components/ScrollFlight';
 
@@ -15,8 +15,6 @@ const Activity = lazy(() => import('./pages/Activity'));
 const Trips = lazy(() => import('./pages/Trips'));
 const Trip = lazy(() => import('./pages/Trip'));
 const TripPreview = lazy(() => import('./pages/TripPreview'));
-const PolicySettings = lazy(() => import('./pages/PolicySettings'));
-const PolicyReport = lazy(() => import('./pages/PolicyReport'));
 
 function AnimatedRoutes() {
   const { pathname } = useLocation();
@@ -31,14 +29,16 @@ function AnimatedRoutes() {
           <Route path="/packages" element={<Packages />} />
           <Route path="/gst" element={<Gst />} />
           <Route path="/admin" element={<Admin />} />
+          <Route path="/admin/:tab" element={<Admin />} />
           <Route path="/ids" element={<Ids />} />
           <Route path="/activity" element={<Activity />} />
           <Route path="/verification" element={<Verification />} />
           <Route path="/trips" element={<Trips />} />
           <Route path="/trips/:tripId" element={<Trip />} />
           <Route path="/t/:token" element={<TripPreview />} />
-          <Route path="/settings/policy" element={<PolicySettings />} />
-          <Route path="/settings/policy/report" element={<PolicyReport />} />
+          {/* the travel policy moved into the admin console */}
+          <Route path="/settings/policy" element={<Navigate to="/admin/policy" replace />} />
+          <Route path="/settings/policy/report" element={<Navigate to="/admin/report" replace />} />
         </Routes>
       </Suspense>
     </div>

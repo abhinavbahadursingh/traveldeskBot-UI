@@ -1,5 +1,7 @@
 // Client for the travel policy (traveldesk-bot web/policy_api.py), through the Vite proxy at
 // /api/policy. Admin endpoints answer 403 (code not_admin) to everyone else: the server decides.
+// Admins are the admin console's signed-in account (X-Admin-Session) or a signed-in traveller
+// marked travel admin; both headers are sent when present.
 //
 //   GET /api/policy/me                → {admin, grade, policy}
 //   GET /api/policy                   → {live, defaults}                       admin
@@ -11,6 +13,7 @@
 import { useEffect, useState } from 'react';
 import type { PolicyDoc, PolicyReport, PolicySummary } from '../lib/policy';
 import { getUserSession, signInNeeded } from './book';
+import { getSession as getAdminSession } from './admin';
 
 export class PolicyApiError extends Error {
   constructor(message: string, readonly status: number, readonly fieldErrors: Record<string, string> = {}, readonly code?: string) {
@@ -20,6 +23,8 @@ export class PolicyApiError extends Error {
 
 async function call<T>(method: 'GET' | 'PUT', url: string, body?: unknown): Promise<T> {
   const session = getUserSession();
+  let admin = '';
+  try { admin = getAdminSession(); } catch { /* no sessionStorage: not signed in */ }
   let res: Response;
   try {
     res = await fetch(url, {
@@ -28,6 +33,7 @@ async function call<T>(method: 'GET' | 'PUT', url: string, body?: unknown): Prom
         Accept: 'application/json',
         ...(body ? { 'Content-Type': 'application/json' } : {}),
         ...(session ? { 'X-User-Session': session.session } : {}),
+        ...(admin ? { 'X-Admin-Session': admin } : {}),
       },
       body: body ? JSON.stringify(body) : undefined,
     });
@@ -36,7 +42,7 @@ async function call<T>(method: 'GET' | 'PUT', url: string, body?: unknown): Prom
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && data.sign_in) signInNeeded();
+    if (res.status === 401 && data.sign_in && !admin) signInNeeded();
     throw new PolicyApiError(
       data.error || (res.status >= 500 ? 'The booking service isn’t running (python -m traveldesk.web).' : res.statusText),
       res.status,
@@ -47,7 +53,7 @@ async function call<T>(method: 'GET' | 'PUT', url: string, body?: unknown): Prom
   return data as T;
 }
 
-export interface PolicyMe { admin: boolean; grade: string; policy: PolicySummary | null }
+export interface PolicyMe { admin: boolean; grade: string; policy: PolicySummary | null; panel?: string }
 export interface PolicyDefaults extends PolicyDoc { modes: string[]; cabins: string[]; bands: string[]; tiers: string[] }
 export interface PolicyVersion { id: number; version: number; name: string; mode: string; note: string; created_by: string; created_at: string | null; live: boolean }
 

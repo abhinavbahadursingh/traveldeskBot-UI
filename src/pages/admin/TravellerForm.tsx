@@ -43,6 +43,10 @@ export function TravellerForm({ traveller, meta, onClose, onSaved }: Props) {
     Object.fromEntries(meta.fields.contact.map((f) => [f, traveller ? String(traveller[f as keyof AdminTraveller] || '') : ''])),
   );
   const [clear, setClear] = useState<Set<string>>(new Set());
+  // Travel policy: kept in travellers.json, not part of the autosaved draft.
+  const [grade, setGrade] = useState(traveller?.grade || '');
+  const [travelAdmin, setTravelAdmin] = useState(!!traveller?.travel_admin);
+  const grades = meta.grades ?? [];
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -144,6 +148,10 @@ export function TravellerForm({ traveller, meta, onClose, onSaved }: Props) {
         else if (!t && was) cleared.push(f);
       } else if (t) out[f] = t;
     }
+    const g = grade.trim().toLowerCase();
+    if (g !== (traveller?.grade || '')) out.grade = g || 'default';
+    if (travelAdmin && !traveller?.travel_admin) out.admin = 'true';
+    else if (!travelAdmin && traveller?.travel_admin) cleared.push('admin');
     try {
       const saved = isNew
         ? await createTraveller(id.trim(), out)
@@ -242,6 +250,36 @@ export function TravellerForm({ traveller, meta, onClose, onSaved }: Props) {
               </div>
             </fieldset>
           )}
+
+          <fieldset className="adm-group">
+            <legend>Travel policy</legend>
+            <div className="adm-grid">
+              <div className="adm-field">
+                <label htmlFor="adm-grade">Policy grade</label>
+                <input id="adm-grade" list="adm-grades" value={grade} placeholder="default" autoComplete="off" maxLength={40}
+                  onChange={(e) => { setGrade(e.target.value); if (errors.grade) setErrors((s) => { const n = { ...s }; delete n.grade; return n; }); }}
+                  aria-invalid={!!errors.grade} aria-describedby={errors.grade ? 'adm-grade-err' : 'adm-grade-hint'} />
+                <datalist id="adm-grades">{grades.map((x) => <option key={x} value={x} />)}</datalist>
+                {errors.grade
+                  ? <em id="adm-grade-err" className="adm-ferr">{errors.grade}</em>
+                  : <small id="adm-grade-hint">
+                    {grade.trim() && grades.length && !grades.includes(grade.trim().toLowerCase())
+                      ? 'The policy has no rules for this grade yet, so the default rules apply.'
+                      : 'Which policy rules apply. Blank = default.'}
+                  </small>}
+              </div>
+              <div className="adm-field">
+                <span className="adm-flabel">Travel admin</span>
+                <label className="adm-check" htmlFor="adm-tadmin">
+                  <input id="adm-tadmin" type="checkbox" checked={travelAdmin || !!traveller?.travel_admin_env}
+                    disabled={!!traveller?.travel_admin_env} onChange={(e) => setTravelAdmin(e.target.checked)} />
+                  Can edit the travel policy and see the report when signed in as a traveller
+                </label>
+                {traveller?.travel_admin_env && <small>Set by TRAVEL_ADMIN_SLACK_IDS on the server.</small>}
+                {errors.admin && <em className="adm-ferr">{errors.admin}</em>}
+              </div>
+            </div>
+          </fieldset>
 
           {GROUPS.map((g) => {
             const locked = !meta.secure_storage && g.fields.every((f) => !contact.has(f));

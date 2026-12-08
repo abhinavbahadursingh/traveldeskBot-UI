@@ -106,3 +106,25 @@
 /* day / month / year date fields */
 .datefield{display:grid;grid-template-columns:minmax(64px,.8fr) minmax(76px,1fr) minmax(70px,.9fr);gap:6px}
 .datefield .datefield-hint{grid-column:1/-1;font-size:12px;color:var(--amber)}
+
+/* travel policy in the traveller form */
+.adm-flabel{font-size:13px;font-weight:600;color:var(--ink-2)}
+.adm-field>.adm-check{display:flex;align-items:flex-start;gap:8px;font-size:14px;font-weight:400;line-height:1.4;padding-top:6px}
+.adm-check input{margin-top:3px;width:16px;height:16px;flex:none}
+
+/* admin console: sections and the policy tab */
+.adm-tabs{align-self:flex-start;flex-wrap:wrap}
+:where(.bk-page) .adm-tabs .bk-seg-opt{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.adm-tab-n{font-size:11.5px;font-weight:700;background:rgba(15,23,42,.07);border-radius:99px;padding:1px 7px;font-variant-numeric:tabular-nums}
+a.bk-panel.adm-kpi-link{text-decoration:none;color:inherit;transition:box-shadow .15s,transform .15s}
+a.bk-panel.adm-kpi-link:hover{transform:translateY(-1px)}
+a.bk-panel.adm-kpi-link:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.adm-kpi b.adm-kpi-none{color:#92400e}
+.adm-sub{font-size:13px;color:var(--adm-muted);margin-top:4px;max-width:620px}
+.adm-pill.grade{background:var(--blue-soft);color:#1e40af;text-transform:lowercase}
+.adm-pill.admin{background:#ede9fe;color:#5b21b6}
+.adm-policy{display:flex;flex-direction:column;gap:16px}
+.adm-policy .sp-card{margin-bottom:0}
+.bk-panel.adm-policy-sum{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding:18px 22px}
+.adm-policy-sum h2{font-size:18px;font-weight:700;letter-spacing:-.02em}
+.adm-policy-sum p{font-size:14px;color:var(--ink-2);margin-top:4px;max-width:680px}

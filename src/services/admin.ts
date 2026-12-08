@@ -11,6 +11,9 @@ export interface AdminTraveller {
   /** Sensitive fields: whether each is on file. Values are never sent to the browser. */
   on_file: Record<string, boolean>;
   passport_hint: string; // "•••567" or ""
+  grade: string; // travel policy grade from travellers.json; "" = the default rules
+  travel_admin: boolean; // travellers.json "admin": true — can edit the policy signed in as a traveller
+  travel_admin_env: boolean; // listed in TRAVEL_ADMIN_SLACK_IDS (not editable here)
   id_problem: string | null; // set when the key isn't a Slack member ID (U…/W…)
   ready: { search: boolean; domestic: boolean; international: boolean };
   problems: { search: string; domestic: string; international: string };
@@ -20,6 +23,7 @@ export interface AdminList {
   travellers: AdminTraveller[];
   secure_storage: boolean;
   fields: { contact: string[]; secure: string[]; labels: Record<string, string>; id_types: Record<string, string> };
+  grades?: string[]; // grades the live travel policy has rules for
 }
 
 export interface Changes {

@@ -80,7 +80,7 @@ export function PolicyForm({ doc, defaults, errors, onChange, grade, onGrade }: 
   const setTiers = (t: Record<string, number>) => set({ settings: { ...doc.settings, city_tiers: t } });
 
   return (
-    <fieldset disabled={ro} className={ro ? 'sp-ro' : ''}>
+    <fieldset disabled={ro} className={'sp-form' + (ro ? ' sp-ro' : '')}>
       <section className="sp-card" aria-labelledby="sp-general">
         <h2 id="sp-general">General</h2>
         <div className="sp-grid">
@@ -104,7 +104,7 @@ export function PolicyForm({ doc, defaults, errors, onChange, grade, onGrade }: 
 
       <section className="sp-card" aria-labelledby="sp-grades">
         <h2 id="sp-grades">Rules by traveller grade</h2>
-        <p className="bk-fine">A traveller’s grade is set in travellers.json (“grade”); anyone without one is “default”. A grade with no rules of its own uses the default’s.</p>
+        <p className="bk-fine">A traveller’s grade is set on the Travellers tab (Policy grade); anyone without one is “default”. A grade with no rules of its own uses the default’s.</p>
         <div className="sp-grades" role="group" aria-label="Grade">
           {Object.keys(doc.rules).sort((a, b) => (a === 'default' ? -1 : b === 'default' ? 1 : a.localeCompare(b))).map((g) => (
             <button key={g} type="button" aria-pressed={g === grade} onClick={() => onGrade(g)}>{g}</button>
