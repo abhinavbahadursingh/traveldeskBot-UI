@@ -1,3 +1,4 @@
+import { PolicyBadge } from './PolicyBadge';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from './ui/Icon';
@@ -198,6 +199,7 @@ function Room({ r }: { r: HotelRoom }) {
         <small className={r.refundable ? 'hd-ok' : r.refundable === false ? 'hd-warn' : 'hd-na'}>
           {r.cancellation_terms || (r.refundable == null ? 'Cancellation terms not available' : r.refundable ? 'Refundable' : 'Non-refundable')}
         </small>
+        {r.policy && <PolicyBadge policy={r.policy} />}
       </div>
       <b className="hd-price">{r.price_total != null ? price(r.price_total, r.currency) : <span className="hd-na">Price n/a</span>}</b>
     </li>

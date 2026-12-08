@@ -1,6 +1,8 @@
 import { lazy, Suspense, useState } from 'react';
 import type { FlightCard, ReturnLeg } from '../../services/book';
 import { fmt } from '../../lib/format';
+import { POLICY_LABEL } from '../../lib/policy';
+import { PolicyBadge } from '../../components/PolicyBadge';
 import { fareBadge, SELF_TRANSFER_NOTE } from '../../lib/legs';
 import { stopsOf } from '../../lib/results';
 import { shortDay } from './dates';
@@ -47,7 +49,8 @@ export function FlightOption({ o, tag, on, focusable, onPick, disabled }: Props)
   const label = o.airline_name + ', ' + o.dep + ' to ' + o.arr + ', ' + stopsLabel(o)
     + (back ? ', return ' + (back.airline_name ? back.airline_name + ' ' : '') + back.dep + ' to ' + back.arr + ', ' + legStops(back.stops) : '')
     + ', ' + fmt(o.price) + (fare ? ', ' + fare.label + (fare.saving ? ', saves ' + fmt(fare.saving) : '') : '')
-    + (o.separate_tickets ? ', self-transfer' : '') + (tag ? ', ' + tag : '');
+    + (o.separate_tickets ? ', self-transfer' : '') + (tag ? ', ' + tag : '')
+    + (o.policy ? ', ' + POLICY_LABEL[o.policy.status] + (o.policy.preferred ? ', preferred' : '') : '');
   const [routeOpen, setRouteOpen] = useState(false);
   return (
     <div className="bk-fl-wrap">
@@ -107,6 +110,7 @@ export function FlightOption({ o, tag, on, focusable, onPick, disabled }: Props)
       </div>
     </button>
     <div className="bk-fl-acts">
+      <PolicyBadge policy={o.policy} />
       <button type="button" className="bk-ghost bk-route-btn" aria-haspopup="dialog" aria-expanded={routeOpen}
         aria-label={'View route, ' + o.origin + ' to ' + o.destination + ', ' + o.airline_name + ' ' + o.dep}
         onClick={() => setRouteOpen((v) => !v)}>

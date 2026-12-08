@@ -1,3 +1,4 @@
+import { PolicyBadge } from '../components/PolicyBadge';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Icon } from '../components/ui/Icon';
@@ -178,6 +179,7 @@ function ItemRow({ it, canEdit, canVote, isOwner, onVote, onComment, onApprove, 
           {ITEM_LABEL[it.type]} <span className={'tr-istatus s-' + it.status}>{it.status}</span>
           {typeof p.price === 'number' && p.priced_at && <span>Priced {formatStamp(p.priced_at)}</span>}
         </small>
+        {it.policy && <span onClick={(e) => e.stopPropagation()}><PolicyBadge policy={it.policy} /></span>}
         {onDetails && <button type="button" className="hd-open" onClick={onDetails} aria-haspopup="dialog">View details<span className="hd-sr"> of {p.title}</span></button>}
         {onPhotos && <button type="button" className="hd-open" onClick={onPhotos} aria-haspopup="dialog">See photos<span className="hd-sr"> of {p.title}</span></button>}
       </div>

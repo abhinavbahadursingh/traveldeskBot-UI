@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import type { FlightCard, FlightSearch } from '../../services/book';
 import { RESULT_MODES, ordered, tagFor, type ResultMode } from '../../lib/results';
 import { fmt } from '../../lib/format';
+import { inPolicyOnly } from '../../lib/policy';
+import { PolicyBadge } from '../../components/PolicyBadge';
 import { useDialogFocus } from '../../lib/useDialogFocus';
 import { badgeClass, stopsLabel } from './flightFacts';
 import { dayLabel } from './dates';
@@ -15,6 +17,7 @@ interface Props {
   onMode: (m: ResultMode) => void;
   onPick: (id: string) => void;
   onClose: () => void;
+  policyOnly?: boolean; // "In policy only" is on
 }
 
 const cabin = (c: FlightCard) => (c.cabin ? ' · ' + c.cabin.charAt(0).toUpperCase() + c.cabin.slice(1) : '');
@@ -23,10 +26,10 @@ const cabin = (c: FlightCard) => (c.cabin ? ' · ' + c.cabin.charAt(0).toUpperCa
  * Every flight in the search, in a pop-up over the page. Rendered into <body> because the
  * results panel's backdrop-filter would otherwise trap a fixed-position overlay inside it.
  */
-export function AllFlightsDialog({ search, pick, locked, mode, onMode, onPick, onClose }: Props) {
+export function AllFlightsDialog({ search, pick, locked, mode, onMode, onPick, onClose, policyOnly = false }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   useDialogFocus(ref);
-  const list = ordered(search, mode);
+  const list = inPolicyOnly(ordered(search, mode), policyOnly);
 
   // Esc closes; the page behind doesn't scroll while it's open.
   useEffect(() => {
@@ -72,6 +75,7 @@ export function AllFlightsDialog({ search, pick, locked, mode, onMode, onPick, o
                 <div>
                   <span className="t">{o.airline_name}</span>
                   <small>{stopsLabel(o)}{cabin(o)}</small>
+                  <PolicyBadge policy={o.policy} compact />
                 </div>
                 <div>
                   {o.dep} → {o.arr}{o.arr_day_offset > 0 && <sup style={{ color: 'var(--rose)', fontSize: '12px' }}>+{o.arr_day_offset}</sup>}

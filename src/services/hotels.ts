@@ -6,6 +6,7 @@
 //
 // The service reads the hotel from its own copy of the search, plan or trip: the page only
 // says which hotel and where it is shown. 410 code `search_expired`: the hotel search is too old.
+import type { PolicyEvaluation } from '../lib/policy';
 import { getUserSession, signInNeeded } from './book';
 
 export interface HotelRoom {
@@ -20,6 +21,8 @@ export interface HotelRoom {
   refundable: boolean | null;
   free_cancellation_until: string | null;
   cancellation_terms: string | null;
+  /** The travel policy's badge for this room (none on a shared preview, or with no policy). */
+  policy?: PolicyEvaluation | null;
 }
 
 export interface HotelDetails {

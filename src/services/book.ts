@@ -3,6 +3,7 @@
 
 import type { RouteSegment } from '../lib/route';
 import type { TripPayload } from '../lib/trip';
+import type { PolicyEvaluation, PolicySummary } from '../lib/policy';
 
 export interface Traveller {
   id: string;
@@ -69,6 +70,8 @@ export interface FlightCard {
   saving?: number | null; // split only: cheaper than the cheapest round-trip fare by this much
   leg_prices?: [number, number]; // split only: outbound, return
   separate_tickets?: boolean; // self-transfer: bags collected and checked in again at the connection
+  // The travel policy's badge (none when no policy applies). Newer bot versions only.
+  policy?: PolicyEvaluation | null;
 }
 
 export interface ReturnLeg {
@@ -120,6 +123,8 @@ export interface FlightSearch {
   fare_compare?: { winner: string; reason: string; round_trip_price: number | null; split_price: number | null; saving: number | null } | null;
   picks?: FlightCard[];
   all?: FlightCard[];
+  // The travel policy in force (null: none, or it is off). Newer bot versions only.
+  policy?: PolicySummary | null;
 }
 
 /** Passenger details the booking still needs (saved values are never sent here). */
@@ -143,7 +148,9 @@ export interface PassengerFormSpec {
 /** An API refusal; `needs` = passenger form to show, `field_errors` = per-field problems,
  *  `signIn` = the page must sign in (again) as the traveller it acts for. */
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number, readonly needs?: PassengerFormSpec, readonly fieldErrors?: Record<string, string>, readonly signIn = false) {
+  /** `code`/`policy`: a travel policy refusal (policy_reason_required, policy_blocked) and what it checked. */
+  constructor(message: string, readonly status: number, readonly needs?: PassengerFormSpec, readonly fieldErrors?: Record<string, string>, readonly signIn = false,
+    readonly code?: string, readonly policy?: unknown) {
     super(message);
   }
 }
@@ -201,6 +208,8 @@ async function call<T>(method: 'GET' | 'POST', url: string, body?: unknown): Pro
       data.needs,
       data.field_errors,
       !!data.sign_in,
+      typeof data.code === 'string' ? data.code : undefined,
+      data.policy,
     );
   }
   return data as T;
@@ -244,16 +253,16 @@ export const getSearch = (id: string) => call<FlightSearch>('GET', '/api/book/se
 export type Details = Record<string, string>;
 
 /** Confirm & book the chosen flight right here (no Slack card); the bot books it within seconds. */
-export const bookHere = (user: string, search: string, offer: string, details?: Details) =>
-  call<{ booking_id: number }>('POST', '/api/book/bookings', { user, search, offer, details });
+export const bookHere = (user: string, search: string, offer: string, details?: Details, policyReason?: string | null) =>
+  call<{ booking_id: number }>('POST', '/api/book/bookings', { user, search, offer, details, ...(policyReason ? { policy_reason: policyReason } : {}) });
 
 /** Confirm on the page a request already sent to Slack. */
-export const confirmOnWeb = (user: string, bookingId: number, details?: Details) =>
-  call<{ booking_id: number; status: string }>('POST', '/api/book/requests/' + bookingId + '/confirm', { user, details });
+export const confirmOnWeb = (user: string, bookingId: number, details?: Details, policyReason?: string | null) =>
+  call<{ booking_id: number; status: string }>('POST', '/api/book/requests/' + bookingId + '/confirm', { user, details, ...(policyReason ? { policy_reason: policyReason } : {}) });
 
 /** Travel admins: book the chosen flight for several travellers (one booking each). */
-export const bookGroup = (user: string, search: string, offer: string, travellers: string[]) =>
-  call<{ bookings: GroupEntry[] }>('POST', '/api/book/group-bookings', { user, search, offer, travellers });
+export const bookGroup = (user: string, search: string, offer: string, travellers: string[], policyReason?: string | null) =>
+  call<{ bookings: GroupEntry[] }>('POST', '/api/book/group-bookings', { user, search, offer, travellers, ...(policyReason ? { policy_reason: policyReason } : {}) });
 
 /** LetsFG asked for more passenger details (need_documents). Without details the API
  *  answers 409 with `needs` (the form); with them it saves them and the bot retries the booking. */

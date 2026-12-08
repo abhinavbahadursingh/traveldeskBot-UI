@@ -88,7 +88,7 @@ export const MobilePlan = forwardRef<HTMLInputElement, Props>(function MobilePla
       {details && (
         <div id="pl-m-details" className="pl-m-details fade">
           <FlightsCard plan={plan} busy={p.busy} onPick={p.onPick} onDrop={p.onDrop} onHold={p.onHold} />
-          <StayCard stay={plan.stay} onChange={p.onChangeStay} held={!!plan.hold} onDetails={p.onStayDetails} />
+          <StayCard stay={plan.stay} alternatives={plan.stayAlternatives} onChange={p.onChangeStay} held={!!plan.hold} onDetails={p.onStayDetails} />
           <CostCard plan={plan} />
         </div>
       )}

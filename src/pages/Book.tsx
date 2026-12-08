@@ -25,6 +25,8 @@ import { Toast } from './dashboard/Toast';
 import { SignInDialog } from './book/SignInDialog';
 import { SaveTripButton } from './trips/SaveTripButton';
 import { saveFromSearch } from '../services/trips';
+import { policyGate, policyRefusal, type PolicyEvaluation } from '../lib/policy';
+import { PolicyReasonDialog } from '../components/PolicyReasonDialog';
 
 const NOTICE_MS = 10_000; // how long the multi-ticket warning toast stays up
 import '../styles/book.css';
@@ -61,6 +63,9 @@ export default function Book() {
   const [pairNote, setPairNote] = useState<string | null>(null);
   const [pairError, setPairError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [policyOnly, setPolicyOnly] = useState(false);
+  // Asking before an out-of-policy booking: a reason (require_reason) or a confirmation (warn).
+  const [policyAsk, setPolicyAsk] = useState<{ kind: 'reason' | 'warn'; policy: PolicyEvaluation | null; details?: Details } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [needs, setNeeds] = useState<PassengerFormSpec | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -263,26 +268,47 @@ export default function Book() {
 
   // Confirm & book on the page: a new booking from the picks, or one already sent to Slack.
   // The bot books it within seconds. Missing passenger details come back as a form.
-  const confirm = async (details?: Details) => {
+  // `ack`: what the policy dialog gave (a reason, or null for a confirmed warning). Without it an
+  // out-of-policy flight asks first; the service checks again and its 409/403 has the last word.
+  const confirm = async (details?: Details, ack?: { reason: string | null }) => {
     if (!sent && (!search || !pick)) return;
+    const docs = sent?.status === 'need_documents';
+    if (!ack && !docs) {
+      const gate = policyGate(sel?.policy);
+      if (gate === 'reason' || gate === 'warn') {
+        setPolicyAsk({ kind: gate, policy: sel?.policy ?? null, details });
+        return;
+      }
+    }
+    const reason = ack?.reason ?? null;
     setConfirming(true); setActionError(null); setFieldErrors({});
     try {
       // A travel admin booking for other people: one booking per traveller.
       if (!sent && isAdmin && members.length && !(members.length === 1 && members[0] === user)) {
-        setGroupResult((await book.bookGroup(user, search!.id, pick!, members)).bookings);
+        setGroupResult((await book.bookGroup(user, search!.id, pick!, members, reason)).bookings);
+        setPolicyAsk(null);
         return;
       }
-      const id = sent?.status === 'need_documents'
-        ? (await book.submitDocuments(user, sent.id, details)).booking_id // LetsFG asked for more details
+      const id = docs
+        ? (await book.submitDocuments(user, sent!.id, details)).booking_id // LetsFG asked for more details
         : sent
-          ? (await book.confirmOnWeb(user, sent.id, details)).booking_id
-          : (await book.bookHere(user, search!.id, pick!, details)).booking_id;
+          ? (await book.confirmOnWeb(user, sent.id, details, reason)).booking_id
+          : (await book.bookHere(user, search!.id, pick!, details, reason)).booking_id;
       setNeeds(null);
+      setPolicyAsk(null);
       setSent(await bookings.get(id));
     } catch (e) {
-      if (e instanceof ApiError && e.needs) setNeeds(e.needs);
-      if (e instanceof ApiError && e.fieldErrors) setFieldErrors(e.fieldErrors);
-      else setActionError((e as Error).message);
+      const refusal = policyRefusal(e);
+      if (refusal?.code === 'policy_reason_required') {
+        // The policy changed, or the page never saw a badge: ask now with what the service checked.
+        setPolicyAsk({ kind: 'reason', policy: refusal.policy, details });
+        if (ack) setActionError(refusal.message);
+      } else {
+        setPolicyAsk(null);
+        if (e instanceof ApiError && e.needs) setNeeds(e.needs);
+        if (e instanceof ApiError && e.fieldErrors) setFieldErrors(e.fieldErrors);
+        else setActionError((e as Error).message);
+      }
       if (sent) setSent(await bookings.get(sent.id).catch(() => sent));
     } finally {
       setConfirming(false);
@@ -399,6 +425,8 @@ export default function Book() {
               mode={mode}
               onMode={setMode}
               roundTrip={trip.chosen && trip.type === 'round_trip'}
+              policyOnly={policyOnly}
+              onPolicyOnly={setPolicyOnly}
             />
             <div className="bk-split">
               <WaitingPanel items={data ? data.waiting : null} />
@@ -448,6 +476,16 @@ export default function Book() {
           </aside>
         </div>
       </div>
+      {policyAsk && (
+        <PolicyReasonDialog
+          kind={policyAsk.kind}
+          items={[{ label: sel ? sel.airline_name + ' ' + sel.dep + ' → ' + sel.arr : 'This flight', policy: policyAsk.policy }]}
+          busy={confirming}
+          error={actionError}
+          onSubmit={(reason) => confirm(policyAsk.details, { reason })}
+          onCancel={() => { setPolicyAsk(null); setActionError(null); }}
+        />
+      )}
       {notice && <Toast text={notice} onClose={() => setNotice(null)} />}
     </div>
   );

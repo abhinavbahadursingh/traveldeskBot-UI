@@ -1,3 +1,4 @@
+import { PolicyBadge } from '../../components/PolicyBadge';
 import { useState, type ReactNode } from 'react';
 import { Icon } from '../../components/ui/Icon';
 import { fmt } from '../../lib/format';
@@ -164,6 +165,7 @@ export function FlightsCard({ plan, busy, onPick, onDrop, onHold }: FlightsProps
       </div>
       <div className="pl-line"><b>{best.name}</b>{best.price != null && <b className="pl-price">{fmt(best.price)}</b>}</div>
       {best.sub && <small className="pl-sub">{best.sub}</small>}
+      {best.policy && <div className="pl-policy"><PolicyBadge policy={best.policy} /></div>}
       {watching && (
         <div className="bk-comparing pl-hold">
           <Icon name="eye" size={16} />
@@ -190,7 +192,7 @@ export function FlightsCard({ plan, busy, onPick, onDrop, onHold }: FlightsProps
         <div id="pl-alts" className="pl-alts fade">
           {alts.map((f) => (
             <button key={f.id} type="button" className="pl-alt" onClick={() => { setOpen(false); onPick(f); }} disabled={busy}>
-              <span><b>{f.name}</b>{f.sub && <small>{f.sub}</small>}</span>
+              <span><b>{f.name}</b>{f.sub && <small>{f.sub}</small>}{f.policy && <PolicyBadge policy={f.policy} compact />}</span>
               {f.price != null && <b className="pl-price">{fmt(f.price)}</b>}
             </button>
           ))}
@@ -200,7 +202,7 @@ export function FlightsCard({ plan, busy, onPick, onDrop, onHold }: FlightsProps
   );
 }
 
-export function StayCard({ stay, onChange, held, onDetails }: { stay: PlanStay | null; onChange: () => void; held?: boolean; onDetails?: () => void }) {
+export function StayCard({ stay, onChange, held, onDetails, alternatives = [] }: { stay: PlanStay | null; onChange: () => void; held?: boolean; onDetails?: () => void; alternatives?: PlanStay[] }) {
   return (
     <section className={'bk-panel pl-card' + (stay && onDetails ? ' hd-clickable' : '')} aria-label="Stay" onClick={stay ? cardClick(onDetails) : undefined}>
       <div className="pl-card-h">
@@ -215,6 +217,14 @@ export function StayCard({ stay, onChange, held, onDetails }: { stay: PlanStay |
             <small className="pl-sub">{[stay.stars && stay.stars + '★', stay.rating && stay.rating + ' guest rating'].filter(Boolean).join(' · ')}</small>
           )}
           {held && stay.rateHeldUntil && <small className="pl-sub">Rate held until {hhmm(stay.rateHeldUntil)}</small>}
+          {stay.policy && <div className="pl-policy" onClick={(e) => e.stopPropagation()}><PolicyBadge policy={stay.policy} /></div>}
+          {alternatives.map((a) => (
+            // The best stay overall, out of the travel policy: shown after the in-policy one chosen.
+            <div key={a.name} className="pl-alt pl-stay-alt" onClick={(e) => e.stopPropagation()}>
+              <span><small>Best overall, outside the policy</small><b>{a.name}</b>{a.sub && <small>{a.sub}</small>}<PolicyBadge policy={a.policy} /></span>
+              {a.price != null && <b className="pl-price">{fmt(a.price)}</b>}
+            </div>
+          ))}
           {onDetails && <button type="button" className="hd-open" onClick={onDetails} aria-haspopup="dialog">View details<span className="hd-sr"> of {stay.name}</span></button>}
         </>
       ) : <p className="bk-quiet">No stay in this plan.</p>}

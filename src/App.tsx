@@ -15,6 +15,8 @@ const Activity = lazy(() => import('./pages/Activity'));
 const Trips = lazy(() => import('./pages/Trips'));
 const Trip = lazy(() => import('./pages/Trip'));
 const TripPreview = lazy(() => import('./pages/TripPreview'));
+const PolicySettings = lazy(() => import('./pages/PolicySettings'));
+const PolicyReport = lazy(() => import('./pages/PolicyReport'));
 
 function AnimatedRoutes() {
   const { pathname } = useLocation();
@@ -35,6 +37,8 @@ function AnimatedRoutes() {
           <Route path="/trips" element={<Trips />} />
           <Route path="/trips/:tripId" element={<Trip />} />
           <Route path="/t/:token" element={<TripPreview />} />
+          <Route path="/settings/policy" element={<PolicySettings />} />
+          <Route path="/settings/policy/report" element={<PolicyReport />} />
         </Routes>
       </Suspense>
     </div>

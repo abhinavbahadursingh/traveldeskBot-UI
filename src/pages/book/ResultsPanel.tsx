@@ -2,6 +2,8 @@ import { useCallback, useState, type KeyboardEvent } from 'react';
 import type { FlightSearch } from '../../services/book';
 import { RESULT_MODES, ordered, tagFor, type ResultMode } from '../../lib/results';
 import { fmt } from '../../lib/format';
+import { inPolicyOnly } from '../../lib/policy';
+import { PolicyBadge } from '../../components/PolicyBadge';
 import { HoldTimer } from './HoldTimer';
 import { AllFlightsDialog } from './AllFlightsDialog';
 import { FlightOption, FlightOptionSkeleton } from './FlightOption';
@@ -19,6 +21,8 @@ interface Props {
   mode: ResultMode;
   onMode: (m: ResultMode) => void;
   roundTrip?: boolean; // the page's options say round trip (before the search has read the text)
+  policyOnly?: boolean; // "In policy only": hide flights whose badge isn't In policy
+  onPolicyOnly?: (on: boolean) => void;
 }
 
 /** Round trips run up to 3 searches: the round-trip fare and both one-way legs. */
@@ -28,12 +32,14 @@ const TOP = 3, MORE = 3;
 
 const HEADING: Record<ResultMode, string> = { best: 'picks', cheapest: 'cheapest', fastest: 'fastest', nonstop: 'nonstop' };
 
-export function ResultsPanel({ search, error, pick, onPick, locked, left, onReload, mode, onMode, roundTrip }: Props) {
+export function ResultsPanel({ search, error, pick, onPick, locked, left, onReload, mode, onMode, roundTrip, policyOnly = false, onPolicyOnly }: Props) {
   const [allOpen, setAllOpen] = useState(false);
   const closeAll = useCallback(() => setAllOpen(false), []);
   const running = search?.status === 'running';
   const ok = search?.status === 'ok';
-  const list = ok ? ordered(search, mode) : [];
+  // The toggle shows only when a policy applies; with none every flight stays.
+  const hasPolicy = ok && !!search.policy;
+  const list = ok ? inPolicyOnly(ordered(search, mode), hasPolicy && policyOnly) : [];
   const top = list.slice(0, TOP);
   const rest = list.slice(TOP);
   const more = rest.slice(0, MORE);
@@ -96,13 +102,21 @@ export function ResultsPanel({ search, error, pick, onPick, locked, left, onRelo
       )}
       {ok && (
         <>
-          <div className="bk-seg" role="radiogroup" aria-label="Sort flights">
-            {RESULT_MODES.map(([m, label]) => (
-              <button key={m} role="radio" aria-checked={mode === m} onClick={() => onMode(m)}>{label}</button>
-            ))}
+          <div className="bk-seg-row">
+            <div className="bk-seg" role="radiogroup" aria-label="Sort flights">
+              {RESULT_MODES.map(([m, label]) => (
+                <button key={m} role="radio" aria-checked={mode === m} onClick={() => onMode(m)}>{label}</button>
+              ))}
+            </div>
+            {hasPolicy && onPolicyOnly && (
+              <label className="bk-policy-toggle">
+                <input type="checkbox" checked={policyOnly} onChange={(e) => onPolicyOnly(e.target.checked)} />
+                In policy only
+              </label>
+            )}
           </div>
 
-          {!list.length && <p className="bk-empty">No {HEADING[mode]} flights in this search. Try another filter.</p>}
+          {!list.length && <p className="bk-empty">{hasPolicy && policyOnly ? 'No flight in this search is inside the travel policy. Turn off “In policy only” to see them all.' : <>No {HEADING[mode]} flights in this search. Try another filter.</>}</p>}
 
           {top.length > 0 && (
             <div className="bk-picks" role="radiogroup" aria-label="Flight options" onKeyDown={onKeys}>
@@ -120,7 +134,7 @@ export function ResultsPanel({ search, error, pick, onPick, locked, left, onRelo
               </div>
               {more.map((o) => (
                 <div key={o.id} className={'bk-row' + (pick === o.id ? ' on' : '')}>
-                  <div><span className="t">{o.airline_name}</span><small>{stopsLabel(o)}{o.cabin ? ' · ' + o.cabin.charAt(0).toUpperCase() + o.cabin.slice(1) : ''}{o.fare_kind === 'split' ? ' · 2 tickets' : ''}{o.separate_tickets ? ' · ⚠ self-transfer' : ''}</small></div>
+                  <div><span className="t">{o.airline_name}</span><small>{stopsLabel(o)}{o.cabin ? ' · ' + o.cabin.charAt(0).toUpperCase() + o.cabin.slice(1) : ''}{o.fare_kind === 'split' ? ' · 2 tickets' : ''}{o.separate_tickets ? ' · ⚠ self-transfer' : ''}</small><PolicyBadge policy={o.policy} compact /></div>
                   <div>{o.dep} → {o.arr}{o.arr_day_offset > 0 && <sup style={{ color: 'var(--rose)', fontSize: '12px' }}>+{o.arr_day_offset}</sup>}
                     {o.return_leg && <small>Back {o.return_leg.dep} → {o.return_leg.arr}{o.return_leg.arr_day_offset > 0 ? ' +' + o.return_leg.arr_day_offset : ''}</small>}</div>
                   <div>{o.duration}</div>
@@ -136,7 +150,7 @@ export function ResultsPanel({ search, error, pick, onPick, locked, left, onRelo
         </>
       )}
       {ok && allOpen && (
-        <AllFlightsDialog search={search} pick={pick} locked={locked} mode={mode} onMode={onMode} onPick={onPick} onClose={closeAll} />
+        <AllFlightsDialog search={search} pick={pick} locked={locked} mode={mode} onMode={onMode} onPick={onPick} onClose={closeAll} policyOnly={hasPolicy && policyOnly} />
       )}
     </section>
   );

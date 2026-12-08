@@ -15,6 +15,7 @@
 //
 // Speech is turned into text in the browser: the planner only ever gets text.
 
+import { readPolicy, type PolicyEvaluation, type PolicySummary } from '../lib/policy';
 import { getUserSession, signInNeeded } from './book';
 
 export type ItemType = 'flight' | 'stay' | 'place';
@@ -41,12 +42,17 @@ export interface PlanCosts {
 }
 /** A section 7 check of the plan; ok null when it doesn't apply. */
 export interface PlanCheck { id: string; group: string; label: string; ok: boolean | null; detail: string }
-export interface PlanFlight { id: string; name: string; sub: string; price: number | null; bags: string; fareRules: string; twoTickets: boolean }
+export interface PlanFlight {
+  id: string; name: string; sub: string; price: number | null; bags: string; fareRules: string; twoTickets: boolean;
+  /** The travel policy's badge; null when none applies. */
+  policy: PolicyEvaluation | null;
+}
 export interface PlanStay {
   name: string; sub: string; price: number | null; nights: number | null;
   stars: number | null; rating: number | null; photo: string | null; rateHeldUntil: string | null;
   /** LetsFG hotel code for the details popup; null on plans made before it was sent. */
   hotelId: string | null;
+  policy: PolicyEvaluation | null;
 }
 export interface PlanWeather { date: string; hi: number | null; lo: number | null; code: number | null }
 export interface PlanPlace { name: string; sub: string; photo: string | null; lat: number | null; lng: number | null; inPlan: boolean }
@@ -107,6 +113,10 @@ export interface Plan {
   notDone: string;
   /** The traveller's own instructions about the days, kept across changes. */
   layoutRequests: string[];
+  /** The travel policy in force (null: none, or off). */
+  policy: PolicySummary | null;
+  /** The best stay when it is out of policy, shown after the in-policy one that was chosen. */
+  stayAlternatives: PlanStay[];
 }
 
 /** The checklist while planning: one line per streamed step. */
@@ -120,7 +130,8 @@ export const STEPS = [
 export const STEP_OF: Record<string, number> = { understood: 0, flights: 1, stays: 2, destination: 3 };
 
 export class PlanError extends Error {
-  constructor(message: string, readonly status = 0, readonly needs: unknown = null) { super(message); }
+  /** `code`/`policy`: a travel policy refusal (policy_reason_required, policy_blocked). */
+  constructor(message: string, readonly status = 0, readonly needs: unknown = null, readonly code?: string, readonly policy?: unknown) { super(message); }
 }
 
 /* ---- reading the plan: lenient, so a missing field blanks only itself ---- */
@@ -179,8 +190,24 @@ function flight(v: unknown): PlanFlight | null {
   if (!str(f.name)) return null;
   return {
     id: str(f.id), name: str(f.name), sub: str(f.sub), price: num(f.price),
-    bags: str(f.bags), fareRules: str(f.fareRules), twoTickets: !!f.twoTickets,
+    bags: str(f.bags), fareRules: str(f.fareRules), twoTickets: !!f.twoTickets, policy: readPolicy(f.policy),
   };
+}
+
+function stay(s: Obj): PlanStay | null {
+  if (!str(s.name)) return null;
+  return {
+    name: str(s.name), sub: str(s.sub), price: num(s.price), nights: num(s.nights), stars: num(s.stars),
+    rating: num(s.rating), photo: str(s.photoUrl) || null, rateHeldUntil: str(s.rateHeldUntil) || null,
+    hotelId: str(s.hotelId) || null, policy: readPolicy(s.policy),
+  };
+}
+
+function readSummary(v: unknown): PolicySummary | null {
+  const p = obj(v);
+  const mode = str(p.mode);
+  if (!['warn', 'require_reason', 'block'].includes(mode)) return null;
+  return { mode: mode as PolicySummary['mode'], version: num(p.version) ?? 0, policy_id: num(p.policy_id) ?? 0, min_reason: num(p.min_reason) ?? 10 };
 }
 
 function bookingPart(v: unknown): BookingPart | null {
@@ -240,13 +267,7 @@ export function readPlan(raw: unknown): Plan {
       backup: str(obj(d).backup),
     })),
     flights: [fl.chosen, ...arr(fl.alternatives)].map(flight).filter((f): f is PlanFlight => !!f),
-    stay: str(s.name)
-      ? {
-        name: str(s.name), sub: str(s.sub), price: num(s.price), nights: num(s.nights), stars: num(s.stars),
-        rating: num(s.rating), photo: str(s.photoUrl) || null, rateHeldUntil: str(s.rateHeldUntil) || null,
-        hotelId: str(s.hotelId) || null,
-      }
-      : null,
+    stay: stay(s),
     weather: arr(r.weather).map((w) => {
       const x = obj(w);
       return { date: str(x.date), hi: num(x.hi), lo: num(x.lo), code: num(x.code) };
@@ -276,6 +297,8 @@ export function readPlan(raw: unknown): Plan {
     cart: readCart(r.cart),
     notDone: str(r.notDone),
     layoutRequests: arr(r.layoutRequests).map((x) => str(x)).filter(Boolean),
+    policy: readSummary(r.policy),
+    stayAlternatives: arr(r.stayAlternatives).map((v) => stay(obj(v))).filter((x): x is PlanStay => !!x),
   };
 }
 
@@ -298,6 +321,8 @@ async function failed(res: Response): Promise<never> {
     str(data.error) || (down ? 'The trip planner service isn’t available right now.' : 'The trip planner couldn’t do that.'),
     res.status,
     data.needs ?? null,
+    typeof data.code === 'string' ? data.code : undefined,
+    data.policy,
   );
 }
 
@@ -346,8 +371,9 @@ async function planAndMessage(id: string, what: string, body?: unknown): Promise
 export const lockPlan = (id: string) => planAndMessage(id, 'lock');
 export const unlockPlan = (id: string) => planAndMessage(id, 'unlock');
 export const setCartItem = (id: string, item: string, included: boolean) => planAndMessage(id, 'cart', { item, included });
-export async function bookPlan(id: string): Promise<PlanBooking | null> {
-  const r = await call('POST', path(id, 'book'), {});
+/** policyReason: why an out-of-policy flight or stay is needed (the service asks with 409). */
+export async function bookPlan(id: string, policyReason?: string | null): Promise<PlanBooking | null> {
+  const r = await call('POST', path(id, 'book'), policyReason ? { policy_reason: policyReason } : {});
   const b = obj(r.booking);
   return r.booking ? { flight: bookingPart(b.flight), stay: bookingPart(b.stay) } : null;
 }

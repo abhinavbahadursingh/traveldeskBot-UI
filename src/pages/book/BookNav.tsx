@@ -1,3 +1,4 @@
+import { usePolicyAdmin } from '../../services/policy';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Traveller } from '../../services/book';
@@ -6,7 +7,7 @@ import { initials } from './people';
 import { useTheme } from '../../lib/theme';
 
 interface Props {
-  active: 'book' | 'plan' | 'packages' | 'trips' | 'bookings' | 'gst' | 'admin' | 'ids' | 'verification' | 'activity';
+  active: 'book' | 'plan' | 'packages' | 'trips' | 'bookings' | 'gst' | 'admin' | 'ids' | 'verification' | 'activity' | 'policy';
   travellers?: Traveller[];
   user?: string;
   onUser?: (id: string) => void;
@@ -24,6 +25,7 @@ export function BookNav({ active, travellers = [], user = '', onUser, waiting = 
   const [theme, setTheme] = useTheme();
   const dark = theme === 'dark';
   const tabsRef = useRef<HTMLDivElement>(null);
+  const policyAdmin = usePolicyAdmin(); // the Policy tab: travel admins only (the service checks too)
   const pillRef = useRef<HTMLSpanElement>(null);
 
   // Slide the active-tab pill from where it sat on the previous page to the current tab.
@@ -87,6 +89,9 @@ export function BookNav({ active, travellers = [], user = '', onUser, waiting = 
         {active === 'activity'
           ? <a className="on" href="#top" aria-current="page">Activity</a>
           : <Link to="/activity">Activity</Link>}
+        {active === 'policy'
+          ? <a className="on" href="#top" aria-current="page">Policy</a>
+          : policyAdmin && <Link to="/settings/policy">Policy</Link>}
       </div>
       <div className="bk-nav-right">
         <button

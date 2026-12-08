@@ -26,6 +26,8 @@ import { Clarify, Idle, Planning, type VoiceUi } from './plan/VoiceStage';
 import { forgetQuestionProgress, type HeardStart } from './plan/TripQuestions';
 import type { MicState } from './plan/Composer';
 import { ConfirmBooking } from './plan/ConfirmBooking';
+import { policyGate, strictest, type PolicyEvaluation } from '../lib/policy';
+import { PolicyReasonDialog } from '../components/PolicyReasonDialog';
 import { CartCard, LockedChange } from './plan/CartCard';
 import { DayByDay } from './plan/DayByDay';
 import { PlanMap } from './plan/PlanMap';
@@ -564,11 +566,35 @@ export default function Plan() {
     saveDraft(session.user, { ask: handoff, search: null, pick: null, showAll: false, sentId: null, trip: EMPTY_TRIP });
     navigate('/book');
   };
-  const bookNow = async () => {
-    if (!canBook) return;
-    setConfirming(false);
-    if ((await planner.book()) === 'needs') handOff();
+  // Travel policy: an out-of-policy flight or stay in the cart asks for a reason (or a confirmation)
+  // first. The service checks both again at checkout; its refusal reopens the dialog.
+  const [policyAsk, setPolicyAsk] = useState<{ kind: 'reason' | 'warn'; items: { label: string; policy: PolicyEvaluation | null }[] } | null>(null);
+  const policyItems = (p: PlanData) => {
+    const stayIn = p.cart?.items.find((i) => i.kind === 'stay')?.included ?? true;
+    return [
+      { label: 'Flight · ' + (p.flights[0]?.name ?? ''), policy: p.flights[0]?.policy ?? null },
+      ...(p.stay && stayIn ? [{ label: 'Stay · ' + p.stay.name, policy: p.stay.policy }] : []),
+    ];
   };
+  const bookNow = async (ack?: { reason: string | null }) => {
+    if (!canBook || !plan) return;
+    setConfirming(false);
+    if (!ack) {
+      const items = policyItems(plan);
+      const gate = strictest(...items.map((i) => policyGate(i.policy)));
+      if (gate === 'reason' || gate === 'warn') { setPolicyAsk({ kind: gate, items }); return; }
+    }
+    const out = await planner.book(ack?.reason ?? null);
+    if (out === 'needs') handOff();
+    if (out === 'started') setPolicyAsk(null);
+  };
+  // The service asked for a reason (the policy changed since the plan was shown): ask with what it checked.
+  const refusal = planner.policyRefusal;
+  useEffect(() => {
+    if (refusal?.code === 'policy_reason_required') {
+      setPolicyAsk({ kind: 'reason', items: [{ label: 'Out of the travel policy', policy: refusal.policy }] });
+    } else if (refusal?.code === 'policy_blocked') setPolicyAsk(null);
+  }, [refusal]);
   // A plan made or last changed by voice is confirmed on a card first: a misheard city or date shows there.
   const book = () => {
     if (!canBook) return;
@@ -640,6 +666,12 @@ export default function Plan() {
   return (
     <div className="bk-page pl-page" id="top">
       <div className="bk-wrap">
+        {policyAsk && (
+          <PolicyReasonDialog kind={policyAsk.kind} items={policyAsk.items} busy={busy}
+            error={planner.policyRefusal?.code === 'policy_blocked' ? planner.policyRefusal.message : null}
+            onSubmit={(reason) => void bookNow({ reason })}
+            onCancel={() => { setPolicyAsk(null); planner.clearPolicyRefusal(); }} />
+        )}
         {stayDetails && plan?.stay && planner.tripId && (
           <HotelDetailsModal hotelId={plan.stay.hotelId || 'stay'} source={{ plan: planner.tripId }} name={plan.stay.name}
             onClose={() => setStayDetails(false)} />
@@ -757,7 +789,7 @@ export default function Plan() {
                 <WeatherCard weather={plan.weather} place={plan.trip.destination} tip="" note={plan.weatherNote} selectedDate={selectedDate} />
                 <div className="pl-pair" aria-label="Bookings">
                   <FlightsCard plan={plan} busy={busy} onPick={onPick} onDrop={onDrop} onHold={onHold} />
-                  <StayCard stay={plan.stay} held={!!plan.hold} onChange={() => askToChange('Change the stay: ', 'What kind of stay would you like instead?')}
+                  <StayCard stay={plan.stay} alternatives={plan.stayAlternatives} held={!!plan.hold} onChange={() => askToChange('Change the stay: ', 'What kind of stay would you like instead?')}
                     onDetails={plan.stay && planner.tripId ? () => setStayDetails(true) : undefined} />
                 </div>
                 <CostCard plan={plan} />

@@ -5,6 +5,7 @@
 // step, a question, the plan). While a held trip is watched or a booking runs,
 // the stream stays open (?follow=1) so a price drop or a booking update shows up
 // without a reload, and a booking's progress is re-read every 30 seconds.
+import { policyRefusal as readRefusal, type PolicyRefusal } from './policy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   PlanError, STEPS, STEP_OF, answerPlan, bookPlan, chooseFlight, getPlan, holdPlan, keepFare, lockPlan, readPlan,
@@ -48,7 +49,10 @@ export interface PlanApi {
   /** Leave the stay out of the cart, or put it back. */
   cartItem: (item: string, included: boolean) => Promise<void>;
   /** Checks out the locked plan's cart. 'needs': passenger details are missing (finish on Book a trip). */
-  book: () => Promise<'started' | 'needs' | 'failed'>;
+  book: (policyReason?: string | null) => Promise<'started' | 'needs' | 'failed' | 'policy'>;
+  /** The travel policy's refusal of the last checkout (a reason needed, or blocked). */
+  policyRefusal: PolicyRefusal | null;
+  clearPolicyRefusal: () => void;
   load: (tripId: string) => Promise<void>;
   reset: () => void;
   setReply: (text: string) => void;
@@ -250,18 +254,29 @@ export function usePlan(onPlan?: (p: Plan) => void): PlanApi {
     await planCall(() => setCartItem(tripId!, item, included), 'Updating your cart…', 'Couldn’t change the cart. Try again.');
   }, [planCall, tripId]);
 
-  const book = useCallback(async () => {
+  /** policyReason: why an out-of-policy item is needed. 'policy': the service asked for a
+   *  reason or refused for the travel policy; `policyRefusal` says what it checked. */
+  const [policyRefusal, setPolicyRefusal] = useState<PolicyRefusal | null>(null);
+  const book = useCallback(async (policyReason?: string | null) => {
     if (!tripId) return 'failed' as const;
     setBusy(true);
+    setPolicyRefusal(null);
     setReply('Booking your flight…');
     try {
-      const booking = await bookPlan(tripId);
+      const booking = await bookPlan(tripId, policyReason);
       setPlan((p) => (p ? { ...p, booking, status: 'booking', hold: p.hold && { ...p.hold, watching: false } } : p));
       setReply(booking?.flight?.message || 'Booking started.');
       setBusy(false);
       void listen(tripId, true);
       return 'started' as const;
     } catch (e) {
+      const refusal = readRefusal(e);
+      if (refusal) {
+        setBusy(false);
+        setPolicyRefusal(refusal);
+        setReply(refusal.code === 'policy_blocked' ? refusal.message : 'Not booked yet: the travel policy needs a reason.');
+        return 'policy' as const;
+      }
       fail(e, 'The booking didn’t start. Try again.');
       return e instanceof PlanError && e.status === 409 && e.needs ? 'needs' as const : 'failed' as const;
     }
@@ -309,5 +324,5 @@ export function usePlan(onPlan?: (p: Plan) => void): PlanApi {
     setPhase('idle');
   }, []);
 
-  return { tripId, phase, plan, steps, question, busy, reply, error, start, answer, refine, choose, keep, hold, lock, unlock, cartItem, book, load, reset, setReply };
+  return { tripId, phase, plan, steps, question, busy, reply, error, start, answer, refine, choose, keep, hold, lock, unlock, cartItem, book, policyRefusal, clearPolicyRefusal: () => setPolicyRefusal(null), load, reset, setReply };
 }

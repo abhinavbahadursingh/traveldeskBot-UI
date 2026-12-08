@@ -11,6 +11,7 @@
 //
 // Permissions are enforced by the service; `trip.can` only tells the page which buttons to show.
 // A saved trip is a snapshot: later edits to the plan it came from don't reach it.
+import type { PolicyEvaluation } from '../lib/policy';
 import { getUserSession, signInNeeded } from './book';
 
 export type TripRole = 'owner' | 'editor' | 'viewer';
@@ -46,6 +47,8 @@ export interface TripItem {
   comments: number;
   /** Hotel items: the LetsFG hotel code for the details popup (GET /api/hotels/:id/details). */
   hotel_id?: string | null;
+  /** Flight and hotel items: the travel policy's badge for the owner (none on a shared preview). */
+  policy?: PolicyEvaluation | null;
 }
 
 /** Names only. `contact` (what an invite was sent to) is there for the owner only. */

@@ -31,6 +31,8 @@ const bookService: Record<string, ProxyOptions> = {
   '^/api/fetch-ids(/|$)': { target: WEB, changeOrigin: true },
   // Saved & shared trips. /api/join is rate-limited per client: xfwd sends the caller's address.
   '^/api/trips(/|$)': { target: WEB, changeOrigin: true },
+  // Travel policy: badges' settings and the admin page (admins only, checked by the service).
+  '^/api/policy(/|$)': { target: WEB, changeOrigin: true },
   '^/api/join/': { target: WEB, changeOrigin: true, xfwd: true },
   // Popups: a hotel's details and a place's sample photos (both rate-limited per client).
   '^/api/hotels/': { target: WEB, changeOrigin: true, xfwd: true },
