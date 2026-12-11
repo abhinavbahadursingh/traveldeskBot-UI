@@ -153,7 +153,7 @@ html[data-theme="dark"] .tr-status{background:rgba(255,255,255,.08)}
 html[data-theme="dark"] :where(.bk-page) .tr-vote,
 html[data-theme="dark"] .tr-com-form textarea,
 html[data-theme="dark"] .tr-members select,
-html[data-theme="dark"] .tr-made input{background:var(--card);color:var(--ink)}
+html[data-theme="dark"] .tr-made input{background:var(--d-field);color:var(--ink)}
 html[data-theme="dark"] .tr-made{background:rgba(255,255,255,.04)}
 html[data-theme="dark"] .tr-x:hover{background:rgba(255,255,255,.08)}
 html[data-theme="dark"] .tr-ico,html[data-theme="dark"] .tr-istatus,html[data-theme="dark"] .tr-count{background:rgba(255,255,255,.08)}
@@ -173,3 +173,24 @@ html[data-theme="dark"] .bk-avatar.tr-invited{border-color:rgba(255,255,255,.25)
 /* Save trip on Book a trip and the phone plan view */
 .bk-save-row,.pl-save-row{display:flex;justify-content:flex-end;margin:4px 0}
 .tr-save-btns{display:inline-flex;gap:8px;flex-wrap:wrap}
+
+/* My Trips: one page, two sections — Trips and Flight bookings (MyTripsHeader) */
+.mt-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 24px;margin:32px 0 20px}
+.mt-head h1{font-size:clamp(32px,calc(3.6vw / var(--bk-zoom)),50px);letter-spacing:-.035em;line-height:1.04;font-weight:700}
+.bk-seg.mt-switch{margin:0;display:inline-flex}
+:where(.bk-page) .mt-switch .bk-seg-opt{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:7px 18px;text-decoration:none}
+.mt-section{display:flex;align-items:center;gap:14px;padding:0 0 14px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+.mt-section-ico{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center}
+.mt-section-ico.trips{background:var(--green-soft);color:var(--green)}
+.mt-section-ico.bookings{background:var(--blue-soft);color:var(--blue)}
+.mt-section-text{flex:1;min-width:0}
+.mt-section-text h2{font-size:21px;font-weight:700;letter-spacing:-.015em;line-height:1.2}
+.mt-section-text p{margin-top:2px;font-size:14px;color:var(--ink-2)}
+.mt-controls{display:flex;align-items:center;gap:8px;flex:none}
+.mt-stats{margin-bottom:20px}
+.tr-page.mt-saved{margin-top:0}
+@media (max-width:923px){.mt-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){
+  .bk-seg.mt-switch{display:flex;width:100%}.mt-switch .bk-seg-opt{flex:1}
+  .mt-section{flex-wrap:wrap}.mt-controls{width:100%}
+}

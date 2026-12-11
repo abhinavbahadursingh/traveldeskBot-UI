@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Icon } from '../components/ui/Icon';
 import type { Booking } from '../services/bookings';
 import * as bookings from '../services/bookings';
 import { fmt } from '../lib/format';
 import { inTab, isActive, isClosed, isDone, statusMeta, type TabKey } from '../lib/status';
-import { BookNav } from './book/BookNav';
+import { MyTripsHeader } from './trips/MyTripsHeader';
 import { BookingsList } from './dashboard/BookingsList';
 import { BookingDrawer } from './dashboard/BookingDrawer';
 import { CancelModal } from './dashboard/CancelModal';
@@ -14,14 +15,7 @@ import '../styles/book.css';
 
 const POLL_MS = 30000;
 const FAST_POLL_MS = 4000; // while a payment link is being generated, so it shows up quickly
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-function todayLabel() {
-  const d = new Date();
-  return DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()];
-}
-
+/** My Trips → Flight bookings (/trips?view=bookings, or any /trips?booking=<id>; /dashboard redirects here). */
 export default function Dashboard() {
   const [all, setAll] = useState<Booking[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -32,6 +26,7 @@ export default function Dashboard() {
     const id = Number(new URLSearchParams(window.location.search).get('booking'));
     return Number.isInteger(id) && id > 0 ? id : null;
   });
+  const navigate = useNavigate();
   const [confirmId, setConfirmId] = useState<number | null>(null);
   const [toast, setToast] = useState<{ text: string; undoable: boolean } | null>(null);
   const [p, setP] = useState(0);
@@ -53,7 +48,6 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    document.title = 'Wayvik — Bookings';
     load();
     const iv = window.setInterval(load, POLL_MS);
     return () => clearInterval(iv);
@@ -157,7 +151,7 @@ export default function Dashboard() {
 
   const closeSel = () => {
     setSelId(null);
-    if (window.location.search.includes('booking=')) window.history.replaceState(null, '', window.location.pathname);
+    if (window.location.search.includes('booking=')) navigate('/trips?view=bookings', { replace: true }); // stay on Flight bookings
   };
   const keep = () => setConfirmId(null);
 
@@ -201,9 +195,9 @@ export default function Dashboard() {
     <div className="page-dash">
       <div className="bk-page" id="top">
         <div className="bk-wrap">
-          <BookNav
-            active="bookings"
-            right={
+          <MyTripsHeader
+            view="bookings"
+            controls={
               <>
                 <span className="bk-live"><span className="dot" aria-hidden="true"></span><span>Live from bookings DB</span></span>
                 <button className="bk-iconbtn" aria-label="Refresh bookings" onClick={load}><Icon name="refresh" size={17} /></button>
@@ -211,22 +205,15 @@ export default function Dashboard() {
             }
           />
 
-          <section className="bk-hero">
-            <div>
-              <div className="bk-eyebrow">{todayLabel()}</div>
-              <h1>Bookings</h1>
-              <p className="bk-greet">Every travel request the agent picked up from Slack — where it stands, what’s owed, and what’s stuck.</p>
-            </div>
-            <div className="bk-stats" style={{ ['--n' as string]: 4 }} aria-label="Summary">
-              {stats.map((t) => (
-                <div key={t.label} className="bk-stat">
-                  <small>{t.label}</small>
-                  <b style={{ color: t.alert ? 'var(--rose)' : undefined }}>{t.value}</b>
-                  <em className="flat">{t.sub}</em>
-                </div>
-              ))}
-            </div>
-          </section>
+          <div className="bk-stats mt-stats" style={{ ['--n' as string]: 4 }} aria-label="Summary">
+            {stats.map((t) => (
+              <div key={t.label} className="bk-stat">
+                <small>{t.label}</small>
+                <b style={{ color: t.alert ? 'var(--rose)' : undefined }}>{t.value}</b>
+                <em className="flat">{t.sub}</em>
+              </div>
+            ))}
+          </div>
 
           <BookingsList
             tab={tab}

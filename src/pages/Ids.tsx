@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { getTravellers, getUserSession, setSignInHandler, type Traveller, type UserSession } from '../services/book';
 import { deleteId, listIds, type IdList, type StoredId } from '../services/ids';
+import {
+  fetchPreview, getStatus, outcomeMessage, startLink, unlink,
+  type DigiLockerStatus, type Preview,
+} from '../services/verification';
 import { expiryState, localToday } from '../lib/idExpiry';
 import { Icon } from '../components/ui/Icon';
 import { BookNav } from './book/BookNav';
@@ -9,15 +12,18 @@ import { SignInDialog } from './book/SignInDialog';
 import { IdForm } from './ids/IdForm';
 import { IdFiles } from './ids/IdFiles';
 import { forgetAllFiles, IdPreview, openFile } from './ids/IdPreview';
+import { PreviewDialog } from './ids/PreviewDialog';
 import '../styles/book.css';
 import '../styles/ids.css';
+import '../styles/verification.css';
 
 const SHIELD = 'M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3z';
 const PEN = 'M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4';
 const SHIELD_CHECK = 'M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3zM8.5 12l2.5 2.5 4.5-5';
 const TRASH = 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13';
 
-/** ID's: the signed-in traveller keeps their own ID documents here (encrypted, numbers write-only). */
+/** ID's: the signed-in traveller keeps their own ID documents here (encrypted, numbers write-only),
+ *  and links DigiLocker to import verified ones (this page was once split into /ids and /verification). */
 export default function Ids() {
   const [session, setSession] = useState<UserSession | null>(getUserSession);
   const [signingIn, setSigningIn] = useState<string | null>(() => (getUserSession() ? null : 'Sign in to see and store your IDs.'));
@@ -28,11 +34,23 @@ export default function Ids() {
   const [form, setForm] = useState<{ editing?: StoredId } | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // DigiLocker: null until known, or when the service doesn't offer it (then the panel is hidden).
+  const [dl, setDl] = useState<DigiLockerStatus | null>(null);
+  const [notice, setNotice] = useState(() => outcomeMessage(window.location.search));
+  const [busy, setBusy] = useState<'link' | 'fetch' | 'unlink' | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const today = localToday();
 
   useEffect(() => { document.title = 'Wayvik — ID’s'; return forgetAllFiles; }, []);
 
-  // /ids?add=1 (e.g. from the Verification page): open the Add ID form once the list is in.
+  // ?digilocker=linked|cancelled|… (back from DigiLocker) is shown once, then taken off the URL.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('digilocker')) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, []);
+
+  // /ids?add=1: open the Add ID form once the list is in.
   const wantsAdd = useRef(new URLSearchParams(window.location.search).has('add'));
   useEffect(() => {
     if (!wantsAdd.current || !data) return;
@@ -46,12 +64,15 @@ export default function Ids() {
     setSignInHandler(() => {
       setSession(null);
       setData(null);
+      setDl(null);
+      setPreview(null);
       setSigningIn((r) => r ?? 'Your sign-in has expired. Sign in again to see your IDs.');
     });
     return () => setSignInHandler(null);
   }, []);
 
   const load = useCallback(async () => {
+    getStatus().then(setDl, () => setDl(null));
     try {
       setData(await listIds());
       setError(null);
@@ -59,6 +80,28 @@ export default function Ids() {
       setError((e as Error).message);
     }
   }, []);
+
+  const runDl = async (kind: 'link' | 'fetch' | 'unlink') => {
+    setBusy(kind);
+    setError(null);
+    setNotice(null);
+    try {
+      if (kind === 'link') {
+        await startLink(); // leaves the page for DigiLocker
+        return;
+      }
+      if (kind === 'fetch') setPreview(await fetchPreview());
+      if (kind === 'unlink') {
+        await unlink();
+        setToast('DigiLocker unlinked');
+        await load();
+      }
+    } catch (e) {
+      setError((e as Error).message);
+      if ((e as { needsLink?: boolean }).needsLink) await load(); // the link is gone: show "Link DigiLocker"
+    }
+    setBusy(null);
+  };
 
   useEffect(() => {
     if (!session) return;
@@ -128,16 +171,43 @@ export default function Ids() {
               </button>
             </header>
 
+            {notice && (
+              <p className={'vf-notice ' + (notice.outcome === 'linked' ? 'ok' : 'bad')} role="status">
+                <Icon name={notice.outcome === 'linked' ? 'check' : 'warn'} size={16} aria-hidden="true" />
+                {notice.text}
+              </p>
+            )}
             {error && <p className="bk-err" role="alert">{error}</p>}
-            {session && (
-              <Link to="/verification" className="bk-panel ids-dl-link">
-                <Icon d={SHIELD_CHECK} size={24} aria-hidden="true" />
-                <span>
-                  <b>Add verified IDs from DigiLocker</b>
-                  <small>Import your Aadhaar, PAN and driving licence on the Verification page.</small>
-                </span>
-                <Icon name="chevron" size={18} aria-hidden="true" />
-              </Link>
+            {session && dl && (
+              <div className="bk-panel vf-link">
+                <Icon d={SHIELD_CHECK} size={22} aria-hidden="true" />
+                <div>
+                  <strong>
+                    {!dl.configured ? 'Verified IDs from DigiLocker' : dl.linked ? 'DigiLocker linked' : 'Add verified IDs from DigiLocker'}
+                  </strong>
+                  <span className="vf-sub">
+                    {!dl.configured
+                      ? 'DigiLocker isn’t set up on this server yet. Ask a travel admin to add the DigiLocker partner credentials.'
+                      : dl.linked
+                        ? 'Your Aadhaar, PAN and driving licence are read only when you press Fetch my IDs. You see them first and choose what to keep.'
+                        : 'Import your Aadhaar, PAN and driving licence. You’ll sign in at DigiLocker and allow access; Wayvik never sees your DigiLocker password.'}
+                  </span>
+                </div>
+                {dl.configured && (dl.linked ? (
+                  <>
+                    <button type="button" className="bk-ghost" onClick={() => runDl('unlink')} disabled={!!busy}>
+                      {busy === 'unlink' ? 'Unlinking…' : 'Unlink'}
+                    </button>
+                    <button type="button" className="bk-primary" onClick={() => runDl('fetch')} disabled={!!busy}>
+                      <Icon name="refresh" size={17} /> {busy === 'fetch' ? 'Reading DigiLocker…' : 'Fetch my IDs'}
+                    </button>
+                  </>
+                ) : (
+                  <button type="button" className="bk-primary" onClick={() => runDl('link')} disabled={!!busy}>
+                    <Icon d={SHIELD} size={17} /> {busy === 'link' ? 'Opening DigiLocker…' : 'Link DigiLocker'}
+                  </button>
+                ))}
+              </div>
             )}
             {soon > 0 && (
               <p className="ids-warn" role="status">
@@ -156,7 +226,7 @@ export default function Ids() {
               <div className="bk-panel ids-empty">
                 <Icon d={SHIELD} size={34} aria-hidden="true" />
                 <h2>No IDs yet</h2>
-                <p>Add your first ID — a passport is a good place to start.</p>
+                <p>Add your first ID — a passport is a good place to start{dl?.configured ? ' — or import verified ones from DigiLocker above' : ''}.</p>
                 <button type="button" className="bk-primary" onClick={() => setForm({})}><Icon name="plus" size={17} /> Add ID</button>
               </div>
             )}
@@ -199,7 +269,12 @@ export default function Ids() {
                         ) : (
                           <>
                             {id.source === 'digilocker'
-                              ? <Link to="/verification" className="bk-ghost ids-refetch">Fetch again</Link>
+                              ? (dl?.configured && (
+                                <button type="button" className="bk-ghost ids-refetch" disabled={!!busy}
+                                  onClick={() => runDl(dl.linked ? 'fetch' : 'link')}>
+                                  {dl.linked ? 'Fetch again' : 'Link to fetch again'}
+                                </button>
+                              ))
                               : <button type="button" className="bk-ghost" onClick={() => setForm({ editing: id })}><Icon d={PEN} size={15} /> Edit</button>}
                             <button type="button" className="bk-ghost" aria-label={'Remove ' + (id.label || id.type_label)} onClick={() => setConfirming(id.id)}><Icon d={TRASH} size={15} /></button>
                           </>
@@ -225,6 +300,13 @@ export default function Ids() {
             setForm(null);
             load();
           }}
+        />
+      )}
+      {preview && (
+        <PreviewDialog
+          preview={preview}
+          onClose={() => setPreview(null)}
+          onSaved={(n) => { setPreview(null); setToast(n === 1 ? '1 ID saved' : n + ' IDs saved'); load(); }}
         />
       )}
       {toast && <div className="ids-toast" role="status">{toast}</div>}

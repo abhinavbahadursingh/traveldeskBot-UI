@@ -1,9 +1,9 @@
 // Serves the Wayvik landing page (../landing, a separate Vite site) at "/" from the app's
-// dev and preview servers. The app itself lives at /dashboard, /book, /plan, /gst, /admin.
+// dev and preview servers. The app itself lives at /trips (My Trips; /dashboard redirects there), /book, /plan, /gst, /admin.
 //   /                 → landing/dist/index.html
 //   /landing/x        → landing/dist/x (the landing build uses base "/landing/")
 //   /destinations/s   → landing/dist/destinations/s/index.html (pilgrimage destination pages)
-//   /?booking=<id>    → 302 to /dashboard?booking=<id> (links already posted in Slack)
+//   /?booking=<id>    → 302 to /trips?view=bookings&booking=<id> (links already posted in Slack)
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Connect } from 'vite';
@@ -39,14 +39,14 @@ export const landingPage: Connect.NextHandleFunction = (req, res, next) => {
     const booking = url.searchParams.get('booking');
     if (booking) {
       res.statusCode = 302;
-      res.setHeader('Location', '/dashboard?booking=' + encodeURIComponent(booking));
+      res.setHeader('Location', '/trips?view=bookings&booking=' + encodeURIComponent(booking));
       return res.end();
     }
     const index = path.join(DIST, 'index.html');
     if (!fs.existsSync(index)) {
       res.statusCode = 503;
       res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      return res.end('The landing page is not built yet. Run: npm run landing:build\nThe app is at /dashboard.');
+      return res.end('The landing page is not built yet. Run: npm run landing:build\nThe app is at /trips.');
     }
     return send(res, index, 'no-cache');
   }

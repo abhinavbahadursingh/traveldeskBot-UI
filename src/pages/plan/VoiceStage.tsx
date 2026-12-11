@@ -125,7 +125,7 @@ export const Idle = forwardRef<HTMLInputElement, IdleProps>(function Idle({ draf
               <b>Next up: {next.route}</b>
               <small>{next.status} · {away === 0 ? 'today' : away === 1 ? 'tomorrow' : away + ' days away'}</small>
             </div>
-            <Link className="bk-link" to={'/dashboard?booking=' + next.id}>Open</Link>
+            <Link className="bk-link" to={'/trips?view=bookings&booking=' + next.id}>Open</Link>
           </div>
         </div>
       )}

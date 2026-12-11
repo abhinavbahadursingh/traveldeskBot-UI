@@ -6,7 +6,7 @@ import { initials } from './people';
 import { useTheme } from '../../lib/theme';
 
 interface Props {
-  active: 'book' | 'plan' | 'packages' | 'trips' | 'bookings' | 'gst' | 'admin' | 'ids' | 'verification' | 'activity' | 'policy';
+  active: 'book' | 'hotels' | 'plan' | 'packages' | 'trips' | 'gst' | 'admin' | 'ids' | 'activity' | 'policy';
   travellers?: Traveller[];
   user?: string;
   onUser?: (id: string) => void;
@@ -18,7 +18,7 @@ interface Props {
 /** Where the active-tab pill was last drawn, so the next page's nav can slide it across. */
 let lastPill: { left: number; width: number } | null = null;
 
-/** Sticky glass nav shared by Book a trip and All bookings. Policy / notifications are left out: those pages and feeds don't exist yet. */
+/** Sticky glass nav shared by Book a trip, My Trips and the other app pages. Policy / notifications are left out: those pages and feeds don't exist yet. */
 export function BookNav({ active, travellers = [], user = '', onUser, waiting = null, right, before }: Props) {
   const me = travellers.find((t) => t.id === user);
   const [theme, setTheme] = useTheme();
@@ -55,20 +55,21 @@ export function BookNav({ active, travellers = [], user = '', onUser, waiting = 
         {active === 'book'
           ? <a className="on" href="#top" aria-current="page">Book a trip</a>
           : <Link to="/book">Book a trip</Link>}
+        {active === 'hotels'
+          ? <a className="on" href="#top" aria-current="page"><Icon name="bed" size={15} aria-hidden="true" />Hotels</a>
+          : <Link to="/hotels"><Icon name="bed" size={15} aria-hidden="true" />Hotels</Link>}
         {active === 'plan'
           ? <a className="on" href="#top" aria-current="page"><Icon name="mic" size={15} aria-hidden="true" />Plan a trip</a>
           : <Link to="/plan"><Icon name="mic" size={15} aria-hidden="true" />Plan a trip</Link>}
         {active === 'packages'
           ? <a className="on" href="#top" aria-current="page">Packages</a>
           : <Link to="/packages">Packages</Link>}
+        {/* My Trips holds both the bookings and the saved / shared trips */}
         {active === 'trips'
           ? <a className="on" href="#top" aria-current="page">My Trips</a>
-          : <Link to="/trips">My Trips</Link>}
-        {active === 'bookings'
-          ? <a className="on" href="#top" aria-current="page">All bookings</a>
           : (
-            <Link to="/dashboard">
-              All bookings
+            <Link to={waiting ? '/trips?view=bookings' : '/trips'}>
+              My Trips
               {!!waiting && <span className="bk-count" aria-label={waiting + ' waiting on you'}>{waiting}</span>}
             </Link>
           )}
@@ -82,9 +83,6 @@ export function BookNav({ active, travellers = [], user = '', onUser, waiting = 
         {active === 'ids'
           ? <a className="on" href="#top" aria-current="page">ID’s</a>
           : <Link to="/ids">ID’s</Link>}
-        {active === 'verification'
-          ? <a className="on" href="#top" aria-current="page">Verification</a>
-          : <Link to="/verification">Verification</Link>}
         {active === 'activity'
           ? <a className="on" href="#top" aria-current="page">Activity</a>
           : <Link to="/activity">Activity</Link>}

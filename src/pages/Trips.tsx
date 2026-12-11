@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Icon } from '../components/ui/Icon';
 import { dateRange, formatDate } from '../lib/trips';
 import { listTrips, type TripCard } from '../services/trips';
-import { BookNav } from './book/BookNav';
+import { MyTripsHeader } from './trips/MyTripsHeader';
 import { SignInDialog } from './book/SignInDialog';
 import { useSignedIn } from './trips/useSignedIn';
 import '../styles/book.css';
@@ -11,14 +11,13 @@ import '../styles/trips.css';
 
 type Tab = 'mine' | 'shared';
 
-/** My Trips: trips I saved (Mine) and trips others shared with me. */
+/** My Trips → Trips (/trips, the default): trips I saved (Mine) and trips others shared with me. */
 export default function Trips() {
   const { session, signingIn, signedIn } = useSignedIn('Sign in to see your saved trips.');
   const [tab, setTab] = useState<Tab>('mine');
   const [data, setData] = useState<{ mine: TripCard[]; shared: TripCard[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => { document.title = 'Wayvik — My Trips'; }, []);
   useEffect(() => {
     if (!session) return;
     const ctl = new AbortController();
@@ -36,15 +35,8 @@ export default function Trips() {
       <div className="bk-page" id="top">
         <div className="bk-wrap">
           {signingIn && <SignInDialog reason={signingIn} onSignedIn={signedIn} />}
-          <BookNav active="trips" right={session ? <span className="bk-user">{session.username}</span> : <span />} />
-          <div className="tr-page">
-            <header className="tr-head">
-              <div>
-                <div className="bk-eyebrow">Saved & shared</div>
-                <h1>My Trips</h1>
-                <p>Save a plan from Plan a trip or Book a trip, then share it so your companions can vote and comment.</p>
-              </div>
-            </header>
+          <MyTripsHeader view="trips" controls={session ? <span className="bk-user">{session.username}</span> : undefined} />
+          <div className="tr-page mt-saved">
             <div className="bk-seg tr-tabs" role="tablist" aria-label="Trips">
               {(['mine', 'shared'] as const).map((t) => (
                 <button key={t} type="button" role="tab" aria-selected={tab === t} className={'bk-seg-opt' + (tab === t ? ' on' : '')} onClick={() => setTab(t)}>

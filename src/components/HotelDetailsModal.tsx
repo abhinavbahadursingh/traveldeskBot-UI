@@ -19,6 +19,8 @@ interface Props {
   /** Shown as the title while the details load. */
   name?: string;
   onClose: () => void;
+  /** The /hotels page: a Book button on each room that has a `key`. */
+  onBook?: (room: HotelRoom, details: HotelDetails) => void;
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -36,7 +38,7 @@ export function trapTab(e: KeyboardEvent<HTMLElement>, box: HTMLElement | null) 
 }
 
 /** "View details" for one hotel: the planner's stay, a saved trip's hotel or a shared preview's. */
-export function HotelDetailsModal({ hotelId, source, name, onClose }: Props) {
+export function HotelDetailsModal({ hotelId, source, name, onClose, onBook }: Props) {
   const [state, setState] = useState<DetailsState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const key = JSON.stringify(source);
@@ -55,11 +57,11 @@ export function HotelDetailsModal({ hotelId, source, name, onClose }: Props) {
     return () => ctl.abort();
   }, [hotelId, key, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return createPortal(<HotelDetailsDialog state={state} name={name} onClose={onClose} onRetry={() => setAttempt((n) => n + 1)} />, document.body);
+  return createPortal(<HotelDetailsDialog state={state} name={name} onClose={onClose} onRetry={() => setAttempt((n) => n + 1)} onBook={onBook} />, document.body);
 }
 
 /** The dialog itself (no fetching): rendered by HotelDetailsModal, and directly in tests. */
-export function HotelDetailsDialog({ state, name, onClose, onRetry }: { state: DetailsState; name?: string; onClose: () => void; onRetry?: () => void }) {
+export function HotelDetailsDialog({ state, name, onClose, onRetry, onBook }: { state: DetailsState; name?: string; onClose: () => void; onRetry?: () => void; onBook?: Props['onBook'] }) {
   const box = useRef<HTMLDivElement>(null);
   useDialogFocus(box);
   const title = state.kind === 'ready' ? state.details.name : name || 'Hotel details';
@@ -85,7 +87,7 @@ export function HotelDetailsDialog({ state, name, onClose, onRetry }: { state: D
               {!state.expired && onRetry && <button type="button" className="bk-sec" onClick={onRetry}>Try again</button>}
             </div>
           )}
-          {state.kind === 'ready' && <Details d={state.details} />}
+          {state.kind === 'ready' && <Details d={state.details} onBook={onBook} />}
         </div>
       </div>
     </div>
@@ -123,7 +125,7 @@ const mapsUrl = (d: HotelDetails) =>
 /** "+91 832 123 4567" → "+918321234567" for tel:. */
 export const telHref = (phone: string) => 'tel:' + phone.replace(/[^\d+]/g, '');
 
-function Details({ d }: { d: HotelDetails }) {
+function Details({ d, onBook }: { d: HotelDetails; onBook?: Props['onBook'] }) {
   const [copied, setCopied] = useState(false);
   const hasPlace = !!d.address || (d.lat != null && d.lng != null);
   return (
@@ -180,7 +182,7 @@ function Details({ d }: { d: HotelDetails }) {
 
       <section className="hd-sec" aria-labelledby="hd-rooms">
         <h3 id="hd-rooms">Rooms{d.nights ? <small> · total for {d.nights} {d.nights === 1 ? 'night' : 'nights'}</small> : null}</h3>
-        {d.rooms.length ? <ul className="hd-rooms">{d.rooms.map((r, i) => <Room key={i} r={r} />)}</ul> : <p className="hd-na">{NA}</p>}
+        {d.rooms.length ? <ul className="hd-rooms">{d.rooms.map((r, i) => <Room key={i} r={r} onBook={onBook && r.key != null ? () => onBook(r, d) : undefined} />)}</ul> : <p className="hd-na">{NA}</p>}
       </section>
 
       <p className="hd-asof"><Icon name="clock" size={14} aria-hidden="true" />{' '}
@@ -189,7 +191,7 @@ function Details({ d }: { d: HotelDetails }) {
   );
 }
 
-function Room({ r }: { r: HotelRoom }) {
+function Room({ r, onBook }: { r: HotelRoom; onBook?: () => void }) {
   const facts = [r.board, r.beds, r.view, r.size_m2 ? r.size_m2 + ' m²' : null, r.max_occupancy ? 'Sleeps ' + r.max_occupancy : null].filter(Boolean);
   return (
     <li className="hd-room">
@@ -201,7 +203,10 @@ function Room({ r }: { r: HotelRoom }) {
         </small>
         {r.policy && <PolicyBadge policy={r.policy} />}
       </div>
-      <b className="hd-price">{r.price_total != null ? price(r.price_total, r.currency) : <span className="hd-na">Price n/a</span>}</b>
+      <div className="hd-room-end">
+        <b className="hd-price">{r.price_total != null ? price(r.price_total, r.currency) : <span className="hd-na">Price n/a</span>}</b>
+        {onBook && <button type="button" className="bk-primary hd-book" onClick={onBook} aria-label={'Book ' + r.name}>Book</button>}
+      </div>
     </li>
   );
 }

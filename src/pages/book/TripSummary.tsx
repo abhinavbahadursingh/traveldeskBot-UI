@@ -174,7 +174,7 @@ export function TripSummary({ user, search, sel, sending, sendError, sent, showB
         <div className="pop" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <TwoTickets pair={pair} busy={!!pairBusy} note={pairNote ?? null} error={pairError ?? null} onAction={(a) => onReturnAction?.(a)} />
           <NextAction user={user} sent={sent} actionError={actionError} {...confirm} price={sent.price} />
-          <Link className="bk-sec" to="/dashboard">Track in bookings</Link>
+          <Link className="bk-sec" to="/trips?view=bookings">Track in bookings</Link>
           <button className="bk-sec" onClick={onAnother}>Book another trip</button>
         </div>
       </section>
@@ -204,7 +204,7 @@ export function TripSummary({ user, search, sel, sending, sendError, sent, showB
           )}
           <NextAction user={user} sent={sent} actionError={actionError} {...confirm} price={sent.price} />
           <div className="bk-total" style={{ marginTop: 0 }}><span style={{ fontSize: '14px', color: 'var(--muted)' }}>{'#' + sent.id + ' · ' + title}</span><b style={{ fontSize: '21.5px' }}>{fmt(sent.price)}</b></div>
-          <Link className="bk-sec" to="/dashboard">Track in bookings</Link>
+          <Link className="bk-sec" to="/trips?view=bookings">Track in bookings</Link>
           {sent.status === 'awaiting_confirm'
             ? <button className="bk-sec" onClick={onChange}>Change flight</button>
             : <button className="bk-sec" onClick={onAnother}>Book another trip</button>}

@@ -1,4 +1,4 @@
-/* Verification page (DigiLocker). Builds on ids.css (cards, grid, empty state, toast)
+/* DigiLocker panel and preview dialog on the ID’s page. Builds on ids.css (cards, grid, empty state, toast)
    and book.css (.bk-panel, .bk-modal). Dark-theme rules at the bottom. */
 
 .vf-notice{display:flex;align-items:center;gap:8px;font-size:13.5px;border-radius:10px;padding:10px 12px;margin:0}

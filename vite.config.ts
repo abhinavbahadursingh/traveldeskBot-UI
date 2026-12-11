@@ -36,6 +36,9 @@ const bookService: Record<string, ProxyOptions> = {
   '^/api/join/': { target: WEB, changeOrigin: true, xfwd: true },
   // Popups: a hotel's details and a place's sample photos (both rate-limited per client).
   '^/api/hotels/': { target: WEB, changeOrigin: true, xfwd: true },
+  // /hotels: search and book a stay on its own (signed in; searches rate-limited per traveller)
+  '^/api/hotel-search(/|$)': { target: WEB, changeOrigin: true },
+  '^/api/hotel-bookings(/|$)': { target: WEB, changeOrigin: true },
   '^/api/places/': { target: WEB, changeOrigin: true, xfwd: true },
 };
 

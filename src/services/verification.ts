@@ -1,4 +1,4 @@
-// Verification page: IDs imported from DigiLocker (traveldesk-bot web/digilocker.py).
+// DigiLocker on the ID’s page (/ids): IDs imported from DigiLocker (traveldesk-bot web/digilocker.py).
 // Calls send the /book sign-in (X-User-Session). Fetching from DigiLocker only shows a
 // preview; IDs are stored only by saveIds() with consent === true, and only the last 4
 // characters of each number are kept. Photos appear in the preview and are never stored.
@@ -81,7 +81,7 @@ export const saveIds = (preview: string, keep: DigiLockerType[], consent: true) 
   call<{ saved: { id: string; type: DigiLockerType }[] }>('POST', '/api/fetch-ids/save', { preview, keep, consent });
 export const unlink = () => call<{ ok: true }>('DELETE', '/api/digilocker/link');
 
-/** Sends the browser to DigiLocker to sign in and allow access; it comes back to /verification. */
+/** Sends the browser to DigiLocker to sign in and allow access; it comes back to /verification, which redirects to /ids. */
 export async function startLink(): Promise<void> {
   const { url } = await call<{ url: string }>('POST', '/api/digilocker/link');
   window.location.assign(url);

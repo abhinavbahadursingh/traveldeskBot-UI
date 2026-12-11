@@ -58,7 +58,7 @@ export function GroupStatus({ entries, title, onAnother }: { entries: GroupEntry
         })}
       </ul>
       {total > 0 && <div className="bk-total" style={{ marginTop: 0 }}><span style={{ fontWeight: 600 }}>Total, all bookings</span><b>{fmt(total)}</b></div>}
-      <Link className="bk-sec" to="/dashboard">Track in bookings</Link>
+      <Link className="bk-sec" to="/trips?view=bookings">Track in bookings</Link>
       <button className="bk-sec" onClick={onAnother}>Book another trip</button>
     </section>
   );

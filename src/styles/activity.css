@@ -78,8 +78,8 @@
 html[data-theme="dark"] .act-page{--ok:#4ADE80;--warn:#FBBF24;--bad:#F87171;--k-out:#93C5FD;--k-ai:#5FD4C8;--k-in:#C4B5FD;--k-log:#A3B1C6}
 html[data-theme="dark"] :is(.act-live,.act-select){background:rgba(255,255,255,.05);color:var(--ink);border-color:var(--line)}
 html[data-theme="dark"] .act-live.on{color:var(--ok)}
-html[data-theme="dark"] .act-filters button.on{background:#E6EDF7;color:#0B1026}
-html[data-theme="dark"] .act-table thead th{background:#141a33}
+html[data-theme="dark"] .act-filters button.on{background:var(--d-sel);color:#DDF6FF;box-shadow:inset 0 0 0 1px rgba(79,214,255,.3)}
+html[data-theme="dark"] .act-table thead th{background:#0B1121}
 html[data-theme="dark"] .act-table td{border-bottom-color:rgba(255,255,255,.06)}
 html[data-theme="dark"] .act-row:hover td{background:rgba(255,255,255,.035)}
 html[data-theme="dark"] .act-detail td{background:rgba(255,255,255,.03)}

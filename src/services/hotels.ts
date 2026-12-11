@@ -3,6 +3,7 @@
 //   GET /api/hotels/:hotelId/details?plan=<planner trip id>   signed in
 //   GET /api/hotels/:hotelId/details?trip=<saved trip id>     trip members
 //   GET /api/hotels/:hotelId/details?token=<share token>      open, the /t/:token preview
+//   GET /api/hotel-search/:searchId/hotels/:hotelId          the /hotels page's own search (owner)
 //
 // The service reads the hotel from its own copy of the search, plan or trip: the page only
 // says which hotel and where it is shown. 410 code `search_expired`: the hotel search is too old.
@@ -23,6 +24,8 @@ export interface HotelRoom {
   cancellation_terms: string | null;
   /** The travel policy's badge for this room (none on a shared preview, or with no policy). */
   policy?: PolicyEvaluation | null;
+  /** The /hotels page's search: this room's place in it, to book it. */
+  key?: number;
 }
 
 export interface HotelDetails {
@@ -48,7 +51,7 @@ export interface HotelDetails {
 }
 
 /** Where the hotel is shown: the service checks the same permission as that page. */
-export type HotelSource = { plan: string } | { trip: string } | { token: string };
+export type HotelSource = { plan: string } | { trip: string } | { token: string } | { search: string };
 
 export class HotelDetailsError extends Error {
   constructor(message: string, readonly status: number, readonly code?: string) {
@@ -58,6 +61,7 @@ export class HotelDetailsError extends Error {
 
 export function detailsUrl(hotelId: string, source: HotelSource): string {
   const [key, value] = Object.entries(source)[0] as [string, string];
+  if (key === 'search') return '/api/hotel-search/' + encodeURIComponent(value) + '/hotels/' + encodeURIComponent(hotelId);
   return '/api/hotels/' + encodeURIComponent(hotelId) + '/details?' + new URLSearchParams({ [key]: value });
 }
 

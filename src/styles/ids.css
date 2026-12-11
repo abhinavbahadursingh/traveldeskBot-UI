@@ -71,25 +71,17 @@
 html[data-theme="dark"] .ids-page{--ids-muted:var(--muted);--ids-amber:var(--amber);--ids-green:var(--green)}
 html[data-theme="dark"] .ids-exp.expired{color:var(--rose)}
 html[data-theme="dark"] .ids-exp.none{background:rgba(255,255,255,.06)}
-html[data-theme="dark"] .ids-field :is(input,select){background:rgba(255,255,255,.05);border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] .ids-field :is(input,select){background:var(--d-field);border-color:var(--d-field-line);color:var(--ink)}
 html[data-theme="dark"] .ids-field input::placeholder{color:var(--muted)}
 html[data-theme="dark"] .ids-field input[type="date"]{color-scheme:dark}
 html[data-theme="dark"] :where(.bk-page) .ids-acts .ids-del{border-color:rgba(251,113,133,.35)}
 html[data-theme="dark"] .ids-skel{background:linear-gradient(90deg,rgba(255,255,255,.03),rgba(255,255,255,.08),rgba(255,255,255,.03));background-size:200% 100%}
-html[data-theme="dark"] .ids-toast{background:#F1F4FF;color:#0B1026}
+html[data-theme="dark"] .ids-toast{background:#1A2440;color:var(--ink);border:1px solid rgba(148,170,220,.2);box-shadow:0 18px 40px -16px rgba(0,0,0,.8)}
 
 /* DigiLocker: verified badge on cards and the link to /verification (that page does link, fetch and consent) */
 .ids-type{display:inline-flex;align-items:center;gap:8px}
 .ids-verified{display:inline-flex;align-items:center;gap:3px;text-transform:none;letter-spacing:0;font-size:11.5px;padding:2px 7px;border-radius:99px;background:var(--green-soft);color:var(--ids-green)}
-.ids-verified .ic,.ids-dl-link .ic{fill:none;stroke:currentColor;stroke-width:1.8}
-.bk-panel.ids-dl-link{display:flex;align-items:center;gap:14px;padding:16px 20px;text-decoration:none;color:var(--ink)}
-.ids-dl-link>.ic:first-child{color:var(--blue);flex:none}
-.ids-dl-link span{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
-.ids-dl-link b{font-size:15.5px}
-.ids-dl-link small{font-size:13.5px;color:var(--ink-2)}
-.ids-dl-link>.ic:last-child{color:var(--muted);transition:transform .2s}
-.ids-dl-link:hover>.ic:last-child{transform:translateX(3px)}
-.ids-dl-link:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.ids-verified .ic{fill:none;stroke:currentColor;stroke-width:1.8}
 :where(.bk-page) .ids-acts .ids-refetch{text-decoration:none;color:var(--ink)}
 
 /* uploaded copies: on each card, and the picker in the Add / Edit form */
@@ -123,7 +115,6 @@ html[data-theme="dark"] .ids-toast{background:#F1F4FF;color:#0B1026}
 html[data-theme="dark"] .ids-drop{background:rgba(255,255,255,.03)}
 html[data-theme="dark"] .ids-file-x:hover{background:rgba(255,255,255,.08)}
 html[data-theme="dark"] .ids-aadhaar{color:var(--amber)}
-.vf-add-own{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px}
 
 /* small preview of the first uploaded copy, on the card */
 :where(.bk-page) .ids-preview{position:relative;display:block;width:100%;height:150px;border-radius:12px;overflow:hidden;
