@@ -15,7 +15,7 @@ export function CancelModal({ cb, onKeep, onConfirm }: { cb: Booking; onKeep: ()
         <div ref={ref} className="modal glass-strong pop" role="alertdialog" aria-modal="true" aria-labelledby="td-cx-t" aria-describedby="td-cx-d">
           <span className="warn" aria-hidden="true"><Icon name="warn" size={22} /></span>
           <h3 id="td-cx-t" className="h2" style={{ fontSize: '24px' }}>{'Cancel booking #' + cb.id + '?'}</h3>
-          <p id="td-cx-d" style={{ margin: 0, fontSize: '15px', lineHeight: 1.55, color: '#3A4860' }}>Its status changes to cancelled and it moves to Closed. You can undo for a few seconds after.</p>
+          <p id="td-cx-d" style={{ margin: 0, fontSize: '15px', lineHeight: 1.55, color: 'var(--ink-soft, #3A4860)' }}>Its status changes to cancelled and it moves to Closed. You can undo for a few seconds after.</p>
           <div className="panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '14px 16px' }}>
             <span style={{ fontWeight: 600 }}>{cb.request}</span>
             <span style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{fmt(cb.price)}</span>

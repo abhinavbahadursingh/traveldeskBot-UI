@@ -14,7 +14,7 @@ export function WaitingPanel({ items }: { items: WaitingItem[] | null }) {
           <h2 id="bk-wait">Waiting on you</h2>
           <p>{items == null ? 'Loading…' : n ? n + (n === 1 ? ' booking is' : ' bookings are') + ' paused until you act' : 'Nothing is paused on you'}</p>
         </div>
-        <Link className="bk-link" to="/">All bookings</Link>
+        <Link className="bk-link" to="/trips?view=bookings">Flight bookings</Link>
       </div>
       {items == null && [0, 1].map((i) => (
         <div key={i} className="bk-wait" aria-hidden="true">

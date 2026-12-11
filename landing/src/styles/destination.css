@@ -1,0 +1,58 @@
+/* Destination pages. Uses the tokens, .glass, .btn and .eyebrow from base.css. Dark by default
+   like the home page; html[data-theme="light"] overrides at the bottom. */
+
+.dst{background:radial-gradient(1200px 600px at 80% -10%,rgba(64,216,255,.12),transparent 60%),radial-gradient(900px 500px at -10% 10%,rgba(255,122,107,.12),transparent 60%),var(--navy);min-height:100vh}
+.dst a:not(.btn){color:inherit}
+.dst :focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:6px}
+
+.dst-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px var(--pad);position:sticky;top:0;z-index:10;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);background:rgba(11,16,38,.6);border-bottom:1px solid var(--glass-line)}
+.dst-brand{display:inline-flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:20px;text-decoration:none}
+.dst-nav nav{display:flex;align-items:center;gap:18px;font-size:15px}
+.dst-nav nav a:not(.btn){text-decoration:none;color:var(--ink-2)}
+.dst-nav nav a:not(.btn):hover{color:var(--ink)}
+
+.dst main{max-width:1080px;margin:0 auto;padding:0 var(--pad)}
+.dst h1,.dst h2,.dst h3{font-family:var(--display);letter-spacing:-.02em;line-height:1.1;margin:0}
+.dst-hero{padding:clamp(56px,10vh,110px) 0 clamp(40px,6vh,64px)}
+.dst-hero h1{font-size:clamp(48px,8vw,104px);letter-spacing:-.04em}
+.dst-lead{font-size:clamp(18px,2vw,22px);color:var(--ink-2);max-width:720px;margin:20px 0 0}
+.dst-ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.dst-note{font-size:14px;color:var(--ink-3);max-width:640px;margin-top:18px}
+
+.dst-sec{padding:clamp(28px,5vh,48px) 0}
+.dst-sec h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:20px}
+.dst-sec p{color:var(--ink-2);margin:0}
+.dst-guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.dst-guide article{padding:22px 24px}
+.dst-guide h3{font-size:20px;margin-bottom:10px}
+.dst-guide p{font-size:16px}
+.dst-two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,64px)}
+.dst-days{margin:0 0 20px;padding-left:20px;color:var(--ink-2);display:flex;flex-direction:column;gap:10px}
+.dst-faq{display:flex;flex-direction:column;gap:12px}
+.dst-faq details{padding:0;border-radius:var(--r-sm)}
+.dst-faq summary{cursor:pointer;padding:18px 22px;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.dst-faq summary::-webkit-details-marker{display:none}
+.dst-faq summary::after{content:"+";color:var(--cyan);font-size:22px;line-height:1}
+.dst-faq details[open] summary::after{content:"–"}
+.dst-faq details p{padding:0 22px 20px}
+.dst-cta{text-align:center;padding:clamp(32px,6vh,56px) 24px;margin:clamp(24px,5vh,48px) 0}
+.dst-cta p{max-width:560px;margin:0 auto 24px}
+
+.dst-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;padding:32px var(--pad) 48px;border-top:1px solid var(--glass-line);font-size:14.5px;color:var(--ink-3);max-width:1080px;margin:0 auto}
+.dst-foot nav{display:flex;flex-wrap:wrap;gap:8px 16px}
+.dst-foot a{color:var(--ink-2)}
+
+@media (max-width:760px){
+  .dst-two{grid-template-columns:1fr}
+  .dst-nav nav a:not(.btn){display:none}
+}
+
+html[data-theme="light"]{background:#F4F7FC}
+html[data-theme="light"] .dst{--ink:#0B1026;--ink-2:#3A4566;--ink-3:#66708C;--glass-bg:rgba(255,255,255,.75);--glass-line:rgba(11,16,38,.1);background:radial-gradient(1200px 600px at 80% -10%,rgba(64,216,255,.18),transparent 60%),#F4F7FC;color:var(--ink)}
+html[data-theme="light"] .dst-nav{background:rgba(244,247,252,.75)}
+html[data-theme="light"] .dst .eyebrow{color:#0369A1}
+html[data-theme="light"] .dst .btn-ghost{color:var(--ink);background:#fff;border-color:rgba(11,16,38,.15)}
+html[data-theme="light"] .dst-faq summary::after{color:#0369A1}
+/* "Timings change; confirm with the temple before you travel." next to every temple or ceremony time */
+.dst-timing{display:flex;align-items:flex-start;gap:6px;margin:8px 0 0;font-size:13px;line-height:1.45;color:var(--ink-2,inherit);opacity:.9}
+.dst-timing::before{content:"\23F1\FE0E";flex:none}

@@ -13,6 +13,10 @@ export function BookingRow({ b, index, onOpen, onAsk }: { b: Booking; index: num
     <div className="row grid lift rise" style={{ animationDelay: 460 + index * 60 + 'ms' }}>
       <span className="mono id" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>{'#' + b.id}<SourceBadge via={requestedVia(b)} compact /></span>
       <button className="reqbtn" onClick={onOpen}>{b.request}</button>
+      <span className="requester" title={b.raw.slack_user || undefined}>
+        <span className="req-avatar" aria-hidden="true">{b.raw.requested_by ? b.raw.requested_by.charAt(0).toUpperCase() : '?'}</span>
+        <span className="req-name">{b.requester}</span>
+      </span>
       <span style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px' }}>
         <StatusChip status={b.status} />
         {isStuck && <span className="stuck">{'Stuck ' + (b.stuck || '')}</span>}

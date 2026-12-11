@@ -1,0 +1,1 @@
+import{r as e}from"./index-D3AvXh8a.js";import{b as t,s as r}from"./book-dHitoVMp.js";function c(o){const[u,i]=e.useState(t),[g,n]=e.useState(()=>t()?null:o);return e.useEffect(()=>(r(()=>{i(null),n(s=>s??"Your sign-in has expired. Sign in again.")}),()=>r(null)),[]),{session:u,signingIn:g,setSigningIn:n,signedIn:s=>{i(s),n(null)}}}export{c as u};

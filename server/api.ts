@@ -1,8 +1,10 @@
 // Tiny JSON API over the traveldesk-bot SQLite DB, mounted into the Vite dev/preview server.
 import { DatabaseSync } from 'node:sqlite';
+import fs from 'node:fs';
 import path from 'node:path';
 import type { Connect } from 'vite';
 import { CANCELLABLE } from '../src/lib/status';
+import { fxApiBase, readBotEnv } from './botEnv';
 
 const DB_PATH = path.resolve(process.env.TRAVELDESK_DB || '../traveldesk-bot/traveldesk.db');
 
@@ -25,9 +27,10 @@ const CANCELLED_BY: Record<string, string> = {
 };
 
 // USD → INR for AI cost in rupees: the ECB reference rate for the day of each call
-// (Frankfurter, free, no key; published once per working day). Falls back to a fixed
-// rate (USD_INR_RATE, default 88) only when the rate service can't be reached.
-const FX_URL = process.env.FX_URL || 'https://api.frankfurter.dev/v1/';
+// (Frankfurter, free, no key; published once per working day). The API address is
+// FX_API_BASE, shared with the bot's ops ledger through traveldesk-bot's .env (server/botEnv.ts).
+// Falls back to a fixed rate (USD_INR_RATE, default 88) only when the rate service can't be reached.
+const FX_URL = fxApiBase(readBotEnv(DB_PATH));
 const FIXED_USD_INR = Number(process.env.USD_INR_RATE) > 0 ? Number(process.env.USD_INR_RATE) : 88;
 const FX_RECENT_TTL_MS = 6 * 60 * 60 * 1000; // today's / yesterday's rate may still be published
 
@@ -96,7 +99,44 @@ async function usageFor(id: number) {
   };
 }
 
-const getRow = (id: number) => conn().prepare(`SELECT ${COLS} FROM bookings WHERE id = ?`).get(id);
+// Who asked: the bot's travellers.json (next to the DB) maps Slack member ID → name.
+// Only the name is read out of it. Re-read when the file changes (admin panel edits).
+const TRAVELLERS_PATH = path.resolve(process.env.TRAVELDESK_TRAVELLERS || path.join(path.dirname(DB_PATH), 'travellers.json'));
+let names: { mtime: number; map: Map<string, string> } = { mtime: -1, map: new Map() };
+
+function travellerNames(): Map<string, string> {
+  let mtime: number;
+  try {
+    mtime = fs.statSync(TRAVELLERS_PATH).mtimeMs;
+  } catch {
+    return names.map; // no file: show Slack IDs
+  }
+  if (mtime !== names.mtime) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(TRAVELLERS_PATH, 'utf8')) as Record<string, unknown>;
+      const map = new Map<string, string>();
+      for (const [id, v] of Object.entries(raw)) {
+        if (id.startsWith('_') || !v || typeof v !== 'object') continue;
+        const t = v as Record<string, unknown>;
+        const name = [t.given_name, t.middle_name, t.family_name].map((x) => (typeof x === 'string' ? x.trim() : '')).filter(Boolean).join(' ');
+        if (name) map.set(id, name);
+      }
+      names = { mtime, map };
+    } catch {
+      /* half-written file: keep the last good names */
+    }
+  }
+  return names.map;
+}
+
+type Row = Record<string, unknown> & { slack_user?: string | null };
+function withName<T>(row: T): T {
+  if (!row) return row;
+  const r = row as Row;
+  return { ...r, requested_by: (r.slack_user && travellerNames().get(r.slack_user)) || null } as T;
+}
+
+const getRow = (id: number) => withName(conn().prepare(`SELECT ${COLS} FROM bookings WHERE id = ?`).get(id));
 
 function send(res: Parameters<Connect.NextHandleFunction>[1], status: number, body: unknown) {
   res.statusCode = status;
@@ -116,7 +156,7 @@ export const bookingsApi: Connect.NextHandleFunction = (req, res, next) => {
   if (!url.pathname.startsWith('/api/bookings')) return next();
   try {
     if (req.method === 'GET' && url.pathname === '/api/bookings') {
-      return send(res, 200, conn().prepare(`SELECT ${COLS} FROM bookings ORDER BY id DESC`).all());
+      return send(res, 200, conn().prepare(`SELECT ${COLS} FROM bookings ORDER BY id DESC`).all().map(withName));
     }
     const m = url.pathname.match(/^\/api\/bookings\/(\d+)(?:\/(cancel|usage))?$/);
     if (!m) return send(res, 404, { error: 'Not found' });

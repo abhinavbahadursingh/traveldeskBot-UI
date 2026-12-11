@@ -74,7 +74,7 @@ export function GstTable({ rows, employees, employee, onEmployee, category, onCa
                     <div className="gst-id">
                       {bad && <span className="gst-flag" role="img" aria-label="GST mismatch" />}
                       {r.legacy_booking_id
-                        ? <Link to={'/?booking=' + r.legacy_booking_id}>#{r.id}</Link>
+                        ? <Link to={'/trips?view=bookings&booking=' + r.legacy_booking_id}>#{r.id}</Link>
                         : <span>#{r.id}</span>}
                     </div>
                     <div className="gst-sub">{r.route}{r.pnr && <> · <span className="mono">{r.pnr}</span></>}</div>

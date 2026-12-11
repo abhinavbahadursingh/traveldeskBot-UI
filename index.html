@@ -3,9 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Travel Desk</title>
+<title>Wayvik</title>
+<link rel="icon" type="image/png" href="/watvik.png">
+<link rel="apple-touch-icon" href="/watvik.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Inter+Tight:wght@500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<script>
+  // Light or dark theme, applied before the first paint so the page never flashes (src/lib/theme.ts).
+  try { if (localStorage.getItem('wayvik-theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+</script>
 </head>
 <body>
 <div id="root"></div>

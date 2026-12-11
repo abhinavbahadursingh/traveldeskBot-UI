@@ -25,7 +25,7 @@ export function TravellerCard({ traveller }: { traveller?: Traveller }) {
 export function UpcomingCard({ trips }: { trips: UpcomingTrip[] | null }) {
   return (
     <section className="bk-panel bk-mini" aria-labelledby="bk-up">
-      <h4 id="bk-up">Upcoming trips <Link className="bk-link" to="/">View all</Link></h4>
+      <h4 id="bk-up">Upcoming trips <Link className="bk-link" to="/trips?view=bookings">View all</Link></h4>
       {trips == null && <span className="bk-sk" style={{ width: '100%', height: '42px' }} aria-hidden="true"></span>}
       {trips && !trips.length && <p className="bk-quiet">No upcoming trips.</p>}
       {trips?.map((t) => (

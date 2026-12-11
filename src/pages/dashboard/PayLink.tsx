@@ -1,4 +1,5 @@
 import type { Booking } from '../../services/bookings';
+import { GeneratingPayLink, isGeneratingPayLink } from '../../components/ui/GeneratingPayLink';
 
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -25,7 +26,7 @@ const pad = (n: number) => (n < 10 ? '0' : '') + n;
 
 export function PayLink({ booking }: { booking: Booking }) {
   const link = payLinkFor(booking);
-  if (!link) return null;
+  if (!link) return isGeneratingPayLink(booking) ? <GeneratingPayLink /> : null;
   const expired = link.expires != null && link.expires.getTime() <= Date.now();
   const until = link.expires && MON[link.expires.getMonth()] + ' ' + link.expires.getDate() + ', ' + pad(link.expires.getHours()) + ':' + pad(link.expires.getMinutes());
   return (

@@ -1,0 +1,66 @@
+/* ---------- Hero ---------- */
+.hero{min-height:100vh;min-height:100svh;display:grid;place-items:center;padding-top:120px;padding-bottom:110px;overflow:hidden;transform-origin:50% 0;background:var(--navy)}
+.hero-sky{position:absolute;inset:0;pointer-events:none}
+.hero-glow{position:absolute;left:50%;bottom:-30vh;width:120vw;height:80vh;transform:translateX(-50%);background:radial-gradient(50% 50% at 50% 50%,rgba(64,216,255,.18),rgba(255,122,107,.06) 55%,transparent 75%);filter:blur(10px)}
+.hero-globe{position:absolute;inset:0;width:100%;height:100%}
+.cloud{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.16),rgba(255,255,255,0));filter:blur(8px);will-change:transform;animation:drift 38s ease-in-out infinite alternate}
+.cloud::before,.cloud::after{content:"";position:absolute;border-radius:50%;background:inherit}
+.cloud::before{width:60%;height:80%;left:-25%;top:20%}
+.cloud::after{width:55%;height:70%;right:-20%;top:28%}
+.cloud-1{width:380px;height:120px;left:4%;top:22%}
+.cloud-2{width:520px;height:150px;right:-6%;top:58%;opacity:.7;animation-duration:46s}
+.cloud-3{width:260px;height:90px;right:18%;top:14%;opacity:.55;animation-duration:30s}
+.cloud-4{width:440px;height:130px;left:-8%;bottom:6%;opacity:.6;animation-duration:52s}
+@keyframes drift{from{translate:-30px 0}to{translate:60px -10px}}
+
+.hero-inner{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;max-width:1080px;will-change:transform}
+.hero-eyebrow{padding:8px 14px;border-radius:999px;border:1px solid var(--glass-line);background:rgba(255,255,255,.05);color:var(--ink-2);letter-spacing:.12em}
+.hero-title{font-size:clamp(36px,10.2vw,138px);line-height:.98;letter-spacing:-.045em}
+.hero-line{display:block;overflow:hidden;padding:.04em .06em .1em}
+.hero-line:last-child{color:rgba(236,241,255,.86)}
+.hero-title .char{display:inline-block;will-change:transform}
+/* "way": one sunrise gradient spread across its letters, sweeping on a loop */
+.way .char{color:transparent;-webkit-background-clip:text;background-clip:text;
+  background-image:linear-gradient(100deg,var(--coral),var(--amber),var(--gold),#fff6e0,var(--amber),var(--coral));
+  background-size:calc(var(--wn) * 100%) 100%;
+  background-position-x:calc(var(--wi) / (var(--wn) - 1) * 100%);
+  animation:shimmer 4s linear infinite}
+@keyframes shimmer{to{background-position-x:calc(var(--wi) / (var(--wn) - 1) * 100% - 300%)}}
+.hero-sub{max-width:620px;margin-top:22px;text-shadow:0 2px 20px rgba(11,16,38,.9);font-size:clamp(17px,1.5vw,20px);color:var(--ink-2)}
+
+/* the AI bar */
+.ai{width:min(660px,100%);margin-top:36px}
+.ai-bar{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 10px 10px 20px;border-radius:20px;text-align:left;box-shadow:0 0 0 1px rgba(64,216,255,.18),0 20px 60px -20px rgba(64,216,255,.35)}
+.ai-spark svg{width:20px;height:20px;fill:var(--cyan);filter:drop-shadow(0 0 8px rgba(64,216,255,.8));animation:spin 6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-text{font-size:16px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ai-caret{flex:none;width:2px;height:22px;background:var(--cyan);margin-right:auto;animation:blink 1s steps(1) infinite}
+.ai-caret.sm{display:inline-block;height:14px;vertical-align:-2px;margin:0 0 0 2px}
+@keyframes blink{50%{opacity:0}}
+.ai-send{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--sunrise)}
+.ai-send svg{width:18px;height:18px;fill:none;stroke:#1b0f05;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ai-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;min-height:64px;margin-top:14px}
+.chip-ai{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:16px;text-align:left}
+.chip-ai b{display:block;font-size:14px;font-weight:600}
+.chip-ai small{display:block;font-size:12.5px;color:var(--ink-3)}
+.chip-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:rgba(64,216,255,.14)}
+.chip-ic svg{width:18px;height:18px;fill:var(--cyan)}
+.chip-ic svg.line{fill:none;stroke:var(--cyan);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.chip-ic.hotel{background:rgba(255,176,102,.16)}.chip-ic.hotel svg{stroke:var(--amber)}
+.chip-ic.sun{background:rgba(255,216,138,.16)}.chip-ic.sun svg{stroke:var(--gold)}
+
+.hero-ctas{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:26px}
+
+.scroll-hint{position:absolute;z-index:2;bottom:28px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink-3);font-size:11px;letter-spacing:.2em;text-transform:uppercase}
+.mouse{width:24px;height:38px;border-radius:14px;border:1.5px solid rgba(255,255,255,.4);display:flex;justify-content:center;padding-top:7px}
+.wheel{width:3px;height:8px;border-radius:2px;background:var(--ink);animation:wheel 1.8s var(--ease) infinite}
+@keyframes wheel{0%{transform:translateY(0);opacity:1}70%{transform:translateY(12px);opacity:0}100%{transform:translateY(0);opacity:0}}
+
+@media (max-width:640px){
+  .hero{padding-top:110px}
+  .ai-bar{min-height:56px}
+  .ai-text{font-size:14.5px}
+  .chip-ai{padding:6px 10px 6px 6px}
+  .hero-ctas .btn{flex:1 1 100%}
+  .cloud{display:none}
+}

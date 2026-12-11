@@ -50,7 +50,7 @@ export default function Gst() {
   }, []);
 
   useEffect(() => {
-    document.title = 'Travel Desk — GST';
+    document.title = 'Wayvik — GST';
     load();
   }, [load]);
 

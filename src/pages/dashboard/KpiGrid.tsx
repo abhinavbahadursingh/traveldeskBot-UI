@@ -27,7 +27,7 @@ export function KpiGrid({ k }: { k: Kpis }) {
       <Kpi label="Total requests" icon="list" delay={140} value={k.total} sub={k.totalSub} />
       <Kpi label="In progress" icon="clock" delay={200} value={k.active} sub={k.activeSub} />
       <Kpi label="Awaiting payment" icon="wallet" delay={260} value={k.pay} sub={k.paySub} />
-      <Kpi label="Stuck over 24h" icon="warn" iconStyle={{ color: '#C2410C' }} delay={320} value={k.stuck} sub={k.stuckSub} />
+      <Kpi label="Stuck over 24h" icon="warn" iconStyle={{ color: 'var(--warn-ic, #C2410C)' }} delay={320} value={k.stuck} sub={k.stuckSub} />
     </section>
   );
 }

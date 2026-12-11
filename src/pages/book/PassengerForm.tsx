@@ -19,8 +19,8 @@ export function PassengerForm({ spec, fieldErrors, busy, onSubmit, onCancel }: P
   return (
     <form className="pform pop" onSubmit={(e) => { e.preventDefault(); if (!missing) onSubmit(values); }} autoComplete="off">
       <div>
-        <h3 className="h3" style={{ fontSize: '17px' }}>Passenger details</h3>
-        <p className="muted" style={{ margin: '4px 0 0', fontSize: '13px', lineHeight: 1.5 }}>{spec.intro}</p>
+        <h3 className="h3" style={{ fontSize: '18.5px' }}>Passenger details</h3>
+        <p className="muted" style={{ margin: '4px 0 0', fontSize: '14px', lineHeight: 1.5 }}>{spec.intro}</p>
       </div>
       {spec.fields.map((f) => {
         const err = fieldErrors[f.name] || f.error;
